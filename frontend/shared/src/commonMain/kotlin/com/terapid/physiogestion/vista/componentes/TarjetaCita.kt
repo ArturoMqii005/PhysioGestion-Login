@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
@@ -76,7 +77,7 @@ fun RowScope.AccionCita(texto: String, alPulsar: () -> Unit, habilitado: Boolean
 /** «‹  Hoy · Mié 04/11  ›» para moverse por los días de la agenda. */
 @Composable
 fun SelectorDia(etiqueta: String, alAnterior: () -> Unit, alSiguiente: () -> Unit, alHoy: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = alAnterior, modifier = Modifier.heightIn(min = 48.dp)) { Text("‹ Anterior") }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(etiqueta, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

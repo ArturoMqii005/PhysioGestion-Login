@@ -52,6 +52,10 @@ import com.terapid.physiogestion.vista.componentes.XochiDice
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.layout.widthIn
 
 /*
  * VISTAS del personal agregadas en la versión 1.7: canjes y catálogo de
@@ -67,16 +71,16 @@ import com.terapid.physiogestion.vista.tema.ColoresPhysio
 fun CanjesPantalla(viewModel: CanjesViewModel, alRegresar: (() -> Unit)?) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
-        LazyColumn(
+        ListaAdaptable(
             Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item {
+            completo {
                 val texto = "El paciente pide su premio en la app; al entregárselo, autorízalo para descontar los puntos."
                 if (alRegresar != null) EncabezadoSecundario("Canjes de puntos", alRegresar, texto) else EncabezadoSeccion("Canjes de puntos", texto)
             }
-            item {
+            completo {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PestanaCanjes.entries.forEach { p ->
                         val n = if (p == PestanaCanjes.PENDIENTES) e.pendientes.size else 0
@@ -84,12 +88,12 @@ fun CanjesPantalla(viewModel: CanjesViewModel, alRegresar: (() -> Unit)?) {
                     }
                 }
             }
-            e.aviso?.let { item { MensajeInfo(it) } }
+            e.aviso?.let { completo { MensajeInfo(it) } }
             when {
-                e.cargando -> item { Cargando("Cargando canjes…") }
-                e.error != null -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.cargando -> completo { Cargando("Cargando canjes…") }
+                e.error != null -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
                 e.pestana == PestanaCanjes.PENDIENTES -> {
-                    if (e.pendientes.isEmpty()) item { XochiDice("No hay canjes por autorizar.", tamano = 72.dp) }
+                    if (e.pendientes.isEmpty()) completo { XochiDice("No hay canjes por autorizar.", tamano = 72.dp) }
                     items(e.pendientes, key = { it.id }) { c ->
                         FilaCanje(c, mostrarPaciente = true) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,11 +104,11 @@ fun CanjesPantalla(viewModel: CanjesViewModel, alRegresar: (() -> Unit)?) {
                     }
                 }
                 e.pestana == PestanaCanjes.HISTORIAL -> {
-                    if (e.resueltos.isEmpty()) item { XochiDice("Todavía no se resuelve ningún canje.", tamano = 72.dp) }
+                    if (e.resueltos.isEmpty()) completo { XochiDice("Todavía no se resuelve ningún canje.", tamano = 72.dp) }
                     items(e.resueltos, key = { it.id }) { FilaCanje(it, mostrarPaciente = true) }
                 }
                 else -> {
-                    item { BotonPildora("Agregar recompensa", viewModel::nuevaRecompensa, Modifier.fillMaxWidth(), icono = Iconos.Mas, violeta = true) }
+                    completo { BotonPildora("Agregar recompensa", viewModel::nuevaRecompensa, Modifier.widthIn(max = 420.dp).fillMaxWidth(), icono = Iconos.Mas, violeta = true) }
                     items(e.catalogo, key = { it.id }) { r -> FilaRecompensa(r) { viewModel.editarRecompensa(r) } }
                 }
             }

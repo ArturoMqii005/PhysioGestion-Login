@@ -40,6 +40,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # gradlew se subió desde Windows sin permiso de ejecución.
+      - name: Permiso de ejecución para gradlew
+        run: chmod +x gradlew
+
       - name: Versión de Xcode
         run: xcodebuild -version
 

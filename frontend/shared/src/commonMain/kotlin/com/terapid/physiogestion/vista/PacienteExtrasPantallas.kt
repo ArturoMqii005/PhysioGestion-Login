@@ -72,6 +72,10 @@ import com.terapid.physiogestion.vista.componentes.XochiDice
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import com.terapid.physiogestion.vista.componentes.LocalPantallaAmplia
 
 /*
  * VISTAS del paciente agregadas en la versión 1.7: premios (puntos y canjes),
@@ -85,33 +89,36 @@ import com.terapid.physiogestion.vista.tema.ColoresPhysio
 @Composable
 fun RecompensasPantalla(viewModel: RecompensasViewModel) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
+    val amplia = LocalPantallaAmplia.current
     LaunchedEffect(Unit) { viewModel.cargar() }
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
-        LazyColumn(
+        ListaAdaptable(
             Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item { EncabezadoSeccion("Tus premios", "Ganas puntos con cada ejercicio, cada rutina completa y cada cita a la que asistes.") }
-            e.aviso?.let { item { MensajeInfo(it) } }
+            completo { EncabezadoSeccion("Tus premios", "Ganas puntos con cada ejercicio, cada rutina completa y cada cita a la que asistes.") }
+            e.aviso?.let { completo { MensajeInfo(it) } }
             val panel = e.panel
             when {
-                e.cargando -> item { Cargando("Contando tus puntos…") }
-                e.error != null && panel == null -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.cargando -> completo { Cargando("Contando tus puntos…") }
+                e.error != null && panel == null -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
                 panel != null -> {
                     item { TarjetaSaldo(panel.saldo) }
-                    item { Text("Canjea tus puntos", style = MaterialTheme.typography.titleMedium, color = ColoresPhysio.Texto) }
+                    // En pantalla ancha las reglas van junto al saldo; en el teléfono, al final.
+                    if (amplia) item { ReglasPuntos() }
+                    completo { Text("Canjea tus puntos", style = MaterialTheme.typography.titleMedium, color = ColoresPhysio.Texto) }
                     if (panel.recompensas.isEmpty()) {
-                        item { XochiDice("La clínica todavía no tiene premios. ¡Sigue juntando puntos!", tamano = 72.dp) }
+                        completo { XochiDice("La clínica todavía no tiene premios. ¡Sigue juntando puntos!", tamano = 72.dp) }
                     }
                     items(panel.recompensas, key = { "r${it.id}" }) { r ->
                         TarjetaRecompensa(r, panel.saldo.disponibles, r.id in e.pendientes) { viewModel.confirmar(r) }
                     }
                     if (panel.canjes.isNotEmpty()) {
-                        item { Text("Mis canjes", style = MaterialTheme.typography.titleMedium, color = ColoresPhysio.Texto) }
+                        completo { Text("Mis canjes", style = MaterialTheme.typography.titleMedium, color = ColoresPhysio.Texto) }
                         items(panel.canjes, key = { "c${it.id}" }) { FilaCanje(it, mostrarPaciente = false) }
                     }
-                    item { ReglasPuntos() }
+                    if (!amplia) item { ReglasPuntos() }
                 }
             }
         }
@@ -325,14 +332,14 @@ private fun GloboMensaje(m: Mensaje, propio: Boolean) {
 fun DolorPantalla(viewModel: DolorViewModel, alRegresar: () -> Unit) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
-        LazyColumn(
+        ListaAdaptable(
             Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item { EncabezadoSecundario("¿Te duele?", alRegresar, "Anótalo aunque no estés haciendo tu rutina. Tu fisioterapeuta lo ve en tu ficha.") }
-            item {
-                TarjetaSuave {
+            completo { EncabezadoSecundario("¿Te duele?", alRegresar, "Anótalo aunque no estés haciendo tu rutina. Tu fisioterapeuta lo ve en tu ficha.") }
+            completo {
+                TarjetaSuave(Modifier.widthIn(max = 640.dp)) {
                     SelectorDolor("¿Qué tanto te duele ahora?", e.nivel, viewModel::elegirNivel)
                     Text("¿Dónde?", style = MaterialTheme.typography.titleSmall, color = ColoresPhysio.Texto)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -359,12 +366,12 @@ fun DolorPantalla(viewModel: DolorViewModel, alRegresar: () -> Unit) {
                     BotonPildora(if (e.guardando) "Guardando…" else "Guardar", viewModel::guardar, Modifier.fillMaxWidth(), icono = Iconos.Check, violeta = true, habilitado = !e.guardando)
                 }
             }
-            e.aviso?.let { item { MensajeInfo(it) } }
+            e.aviso?.let { completo { MensajeInfo(it) } }
             when {
-                e.cargando -> item { Cargando("Cargando tus registros…") }
-                e.error != null && e.registros.isEmpty() -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.cargando -> completo { Cargando("Cargando tus registros…") }
+                e.error != null && e.registros.isEmpty() -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
                 e.registros.isNotEmpty() -> {
-                    item { Text("Tus registros", style = MaterialTheme.typography.titleMedium, color = ColoresPhysio.Texto) }
+                    completo { Text("Tus registros", style = MaterialTheme.typography.titleMedium, color = ColoresPhysio.Texto) }
                     items(e.registros, key = { it.id }) { FilaDolor(it) }
                 }
             }
@@ -398,23 +405,23 @@ internal fun FilaDolor(r: RegistroDolor) {
 fun AcompanantesPantalla(viewModel: AcompanantesViewModel, alRegresar: () -> Unit) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
-        LazyColumn(
+        ListaAdaptable(
             Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item {
+            completo {
                 EncabezadoSecundario(
                     "Acompañantes", alRegresar,
                     "Un familiar o cuidador puede ver tus citas y si hiciste tu rutina. Nunca ve tus notas clínicas, y lo puedes quitar cuando quieras.",
                 )
             }
-            item { BotonPildora("Invitar a alguien", viewModel::abrirFormulario, Modifier.fillMaxWidth(), icono = Iconos.Mas, violeta = true, habilitado = e.vinculos.size < 3) }
-            e.aviso?.let { item { MensajeInfo(it) } }
+            completo { BotonPildora("Invitar a alguien", viewModel::abrirFormulario, Modifier.widthIn(max = 420.dp).fillMaxWidth(), icono = Iconos.Mas, violeta = true, habilitado = e.vinculos.size < 3) }
+            e.aviso?.let { completo { MensajeInfo(it) } }
             when {
-                e.cargando -> item { Cargando("Cargando…") }
-                e.error != null && e.vinculos.isEmpty() -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
-                e.vinculos.isEmpty() -> item { XochiDice("Todavía no tienes acompañantes. Puedes invitar hasta 3.", tamano = 72.dp) }
+                e.cargando -> completo { Cargando("Cargando…") }
+                e.error != null && e.vinculos.isEmpty() -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.vinculos.isEmpty() -> completo { XochiDice("Todavía no tienes acompañantes. Puedes invitar hasta 3.", tamano = 72.dp) }
                 else -> items(e.vinculos, key = { it.id }) { v -> TarjetaVinculo(v) { viewModel.pedirQuitar(v) } }
             }
         }
@@ -498,21 +505,21 @@ fun InicioAcompanantePantalla(
     val e by viewModel.estado.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.cargar() }
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
-        LazyColumn(
+        ListaAdaptable(
             Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item { EncabezadoRol("Acompañante", usuario, alCerrarSesion, alCambiarContrasena, avisosSinLeer, alAbrirAvisos) }
+            completo { EncabezadoRol("Acompañante", usuario, alCerrarSesion, alCambiarContrasena, avisosSinLeer, alAbrirAvisos) }
             when {
-                e.cargando -> item { Cargando("Cargando…") }
-                e.error != null && e.pacientes.isEmpty() -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
-                e.pacientes.isEmpty() -> item {
+                e.cargando -> completo { Cargando("Cargando…") }
+                e.error != null && e.pacientes.isEmpty() -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.pacientes.isEmpty() -> completo {
                     XochiDice("Ya no tienes acceso a ningún paciente. Si fue un error, pídele que te invite de nuevo.", expresion = ExpresionXochi.FELIZ, tamano = 72.dp)
                 }
                 else -> items(e.pacientes, key = { it.vinculoId }) { TarjetaAcompanado(it) }
             }
-            item {
+            completo {
                 Text(
                     "Solo ves lo que el paciente autorizó. Te avisamos cuando cambie una de sus citas.",
                     color = ColoresPhysio.TextoTenue,

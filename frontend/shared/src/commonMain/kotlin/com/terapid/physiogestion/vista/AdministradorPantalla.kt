@@ -51,6 +51,9 @@ import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
 
 /** VISTA del rol ADMINISTRADOR: resumen, alta del personal y lista de usuarios con su estado. */
 @Composable
@@ -69,12 +72,12 @@ fun AdministradorPantalla(
     if (avisos != null) VigilarAvisos(avisos)
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item {
+            completo {
                 EncabezadoRol(
                     "Panel de administración", usuario, alCerrarSesion, alCambiarContrasena,
                     resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null },
@@ -82,10 +85,10 @@ fun AdministradorPantalla(
             }
 
             when {
-                estado.cargando -> item { Cargando("Cargando usuarios…") }
-                estado.error != null -> item { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
+                estado.cargando -> completo { Cargando("Cargando usuarios…") }
+                estado.error != null -> completo { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
                 else -> {
-                    item { Text("Usuarios por perfil", style = MaterialTheme.typography.titleMedium) }
+                    completo { Text("Usuarios por perfil", style = MaterialTheme.typography.titleMedium) }
                     // Tarjetas de resumen, dos por fila.
                     items(Rol.entries.chunked(2)) { par ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -105,8 +108,8 @@ fun AdministradorPantalla(
                     if (herramientas != null) {
                         item { TarjetaHerramientasAdmin(herramientas, alAbrirCanjes, alAbrirBitacora) }
                     }
-                    estado.aviso?.let { item { MensajeInfo(it) } }
-                    item {
+                    estado.aviso?.let { completo { MensajeInfo(it) } }
+                    completo {
                         Text(
                             "Usuarios del sistema (${estado.usuarios.size})",
                             style = MaterialTheme.typography.titleMedium,
@@ -125,7 +128,7 @@ fun AdministradorPantalla(
                 }
             }
 
-            item {
+            completo {
                 Text(
                     "Conectado a ${ConfiguracionApi.urlServidor}",
                     style = MaterialTheme.typography.labelSmall,

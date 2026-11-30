@@ -75,6 +75,7 @@ import com.terapid.physiogestion.vista.componentes.Chip
 import com.terapid.physiogestion.vista.componentes.Iconos
 import com.terapid.physiogestion.vista.componentes.Icono
 import com.terapid.physiogestion.vista.componentes.TarjetaSuave
+import com.terapid.physiogestion.vista.componentes.VideoTutorial
 import com.terapid.physiogestion.vista.componentes.coloresDeZona
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
 import com.terapid.physiogestion.vista.tema.Movimiento
@@ -151,6 +152,8 @@ fun EjercicioPantalla(
                 AnimatedVisibility(verIndicaciones, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     TarjetaSuave { Text(e.indicaciones, color = ColoresPhysio.Texto, style = MaterialTheme.typography.bodyMedium) }
                 }
+                // Antes de medir, el video tutorial (si el ejercicio tiene).
+                if (estado.fase == FaseMedicion.PREPARADO) VideoTutorial(e)
             }
             estado.mensajeError?.let { Text(it, color = ColoresPhysio.Pendiente, style = MaterialTheme.typography.bodyMedium) }
 

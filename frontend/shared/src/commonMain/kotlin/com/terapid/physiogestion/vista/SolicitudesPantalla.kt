@@ -56,6 +56,9 @@ import com.terapid.physiogestion.vista.componentes.MensajeInfo
 import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.XochiDice
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
 
 /**
  * VISTA de recepción y administración: solicitudes de cambio de cita que mandan
@@ -68,28 +71,28 @@ fun SolicitudesPantalla(viewModel: SolicitudesViewModel, alAbrirFicha: (Int) -> 
     val e by viewModel.estado.collectAsStateWithLifecycle()
     val hoy = claveDelDia(ahoraEnMilisegundos())
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item {
+            completo {
                 EncabezadoSeccion(
                     "Solicitudes de cambio",
                     "Los pacientes piden mover su cita cuando faltan menos de 24 horas o ya la cambiaron dos veces.",
                 )
             }
-            item {
+            completo {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChipOpcion("Pendientes", e.soloPendientes, { viewModel.filtrar(true) })
                     ChipOpcion("Todas", !e.soloPendientes, { viewModel.filtrar(false) })
                 }
             }
-            e.aviso?.let { item { MensajeInfo(it) } }
+            e.aviso?.let { completo { MensajeInfo(it) } }
             when {
-                e.cargando -> item { Cargando("Cargando solicitudes…") }
-                e.error != null -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
-                e.solicitudes.isEmpty() -> item {
+                e.cargando -> completo { Cargando("Cargando solicitudes…") }
+                e.error != null -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.solicitudes.isEmpty() -> completo {
                     XochiDice(
                         if (e.soloPendientes) "No hay solicitudes pendientes. Cuando un paciente pida cambiar su cita aparecerá aquí."
                         else "Todavía no hay solicitudes. Cuando un paciente pida cambiar su cita aparecerá aquí.",

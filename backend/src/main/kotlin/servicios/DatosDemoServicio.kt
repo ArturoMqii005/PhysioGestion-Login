@@ -41,6 +41,9 @@ class DatosDemoServicio(
 ) {
     companion object {
         const val CONTRASENA = "Demo2026"
+
+        /** «Movilidad de hombro con bastón»: el ejercicio del catálogo que tiene video tutorial. */
+        const val EJERCICIO_CON_VIDEO = 13
     }
 
     private val log = LoggerFactory.getLogger("DatosDemo")
@@ -69,7 +72,7 @@ class DatosDemoServicio(
             PacienteDemo("lucia.demo", "Lucía Hernández Soto", "fisio", "Volver a correr 5 km después de la cirugía de rodilla", 6,
                 listOf(1, 5, 6, 12), dias = (0..20).filter { it % 7 != 3 }, cumplimiento = { 1.0 }, dolor = { d -> (3 + d / 7) to (2 + d / 10) }),
             PacienteDemo("miguel.demo", "Miguel Ángel Ortiz Reyes", "fisio2", "Levantar el brazo sin dolor para trabajar", 6,
-                listOf(10, 11), dias = listOf(1, 3, 6, 9, 13, 16), cumplimiento = { d -> if (d % 2 == 0) 0.5 else 1.0 }, dolor = { 4 to 4 }),
+                listOf(EJERCICIO_CON_VIDEO, 10, 11), dias = listOf(1, 3, 6, 9, 13, 16), cumplimiento = { d -> if (d % 2 == 0) 0.5 else 1.0 }, dolor = { 4 to 4 }),
             PacienteDemo("rosa.demo", "Rosa María Juárez Peña", "fisio", "Caminar 30 minutos sin dolor de espalda", 6,
                 listOf(2, 4, 7), dias = listOf(0, 1, 2, 4, 6, 8, 11), cumplimiento = { 1.0 }, dolor = { d -> if (d <= 2) 6 to 8 else 5 to 5 }),
             PacienteDemo("daniel.demo", "Daniel Castillo Mora", "fisio2", "Bajar escaleras sin miedo tras el esguince", 7,
@@ -95,6 +98,19 @@ class DatosDemoServicio(
                 )
                 nSesiones += sesionesDe(pacienteId, rutina, p, hoy)
                 nCitas += citas(c.aPublico(), fisio, pacienteId, hoy, 1 + i, if (i % 2 == 0) "16:00" else "10:00")
+            }
+        }
+
+        // Miguel (hombro) lleva el ejercicio con video tutorial. Si los datos se cargaron con una
+        // versión anterior, se le agrega al volver a tocar el botón.
+        cuenta("miguel.demo")?.let { m ->
+            val pid = m.pacienteId ?: return@let
+            val r = clinica.rutinaDe(pid) ?: return@let
+            if (r.ejercicios.none { it.id == EJERCICIO_CON_VIDEO }) {
+                val ejercicios = listOf(EjercicioAsignado(EJERCICIO_CON_VIDEO, 2, 10, 30)) +
+                    r.ejercicios.map { EjercicioAsignado(it.id, it.series, it.repeticiones, it.descansoSegundos, it.anguloObjetivo) }
+                runCatching { clinica.guardarRutina(pid, RutinaSolicitud(r.metaFuncional, r.umbralDolor, ejercicios.take(10)), mariana) }
+                    .onFailure { log.info("No se agregó el video a la rutina de Miguel: {}", it.message) }
             }
         }
 

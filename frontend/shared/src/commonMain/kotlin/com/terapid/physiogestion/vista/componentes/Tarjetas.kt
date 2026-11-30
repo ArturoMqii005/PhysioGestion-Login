@@ -119,6 +119,7 @@ fun TarjetaEjercicio(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        VideoTutorial(ejercicio)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Etiqueta(
                 texto = if (realizado) "Realizado · ${ejercicio.zonaCorporal}" else "Pendiente · ${ejercicio.zonaCorporal}",

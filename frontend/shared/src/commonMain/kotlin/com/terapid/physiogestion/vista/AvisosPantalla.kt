@@ -35,6 +35,10 @@ import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.layout.widthIn
 
 /**
  * VISTA de la bandeja de avisos (NOT-01..04). Tocar un aviso lo marca como
@@ -51,12 +55,12 @@ fun AvisosPantalla(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item {
+            completo {
                 EncabezadoSecundario(
                     "Avisos",
                     alRegresar,
@@ -68,21 +72,21 @@ fun AvisosPantalla(
                     },
                 )
             }
-            item { TarjetaActivarNotificaciones(estado.notificaciones, motivoNotificaciones, viewModel::activarNotificaciones) }
+            completo { TarjetaActivarNotificaciones(estado.notificaciones, motivoNotificaciones, viewModel::activarNotificaciones) }
 
             when {
-                estado.cargando -> item { Cargando("Cargando tus avisos…") }
-                estado.error != null && estado.avisos.isEmpty() -> item { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
-                estado.avisos.isEmpty() -> item {
+                estado.cargando -> completo { Cargando("Cargando tus avisos…") }
+                estado.error != null && estado.avisos.isEmpty() -> completo { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
+                estado.avisos.isEmpty() -> completo {
                     Text(textoVacio, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 else -> {
                     if (estado.sinLeer > 0) {
-                        item {
+                        completo {
                             OutlinedButton(
                                 onClick = viewModel::marcarTodos,
                                 enabled = !estado.procesando,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 48.dp),
                             ) { Text("Marcar todos como leídos") }
                         }
                     }

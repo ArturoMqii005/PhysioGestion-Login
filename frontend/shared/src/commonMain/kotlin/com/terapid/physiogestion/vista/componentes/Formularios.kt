@@ -52,6 +52,8 @@ fun PantallaFormulario(
     titulo: String,
     subtitulo: String?,
     alRegresar: (() -> Unit)?,
+    /** Formularios: 560 dp. Pantallas con dos columnas en pantalla ancha (la ficha): más. */
+    anchoMaximo: androidx.compose.ui.unit.Dp = 560.dp,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -60,7 +62,7 @@ fun PantallaFormulario(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
-                Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                Modifier.widthIn(max = anchoMaximo).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (alRegresar != null) {

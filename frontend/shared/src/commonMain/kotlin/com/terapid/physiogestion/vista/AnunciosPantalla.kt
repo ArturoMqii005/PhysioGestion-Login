@@ -42,6 +42,10 @@ import com.terapid.physiogestion.vista.componentes.MensajeInfo
 import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.XochiDice
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.layout.widthIn
 
 /**
  * VISTA de recepción y administración: anuncios de la clínica. Llegan como
@@ -53,23 +57,23 @@ import com.terapid.physiogestion.vista.tema.ColoresPhysio
 fun AnunciosPantalla(viewModel: AnunciosViewModel) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item {
+            completo {
                 EncabezadoSeccion(
                     "Anuncios",
                     "Llegan como notificación a los teléfonos y quedan en Avisos. Máximo $MAXIMO_ANUNCIOS_DIA en 24 horas.",
                 )
             }
-            item {
+            completo {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     BotonPildora(
                         "Publicar anuncio",
                         viewModel::abrirFormulario,
-                        Modifier.fillMaxWidth(),
+                        Modifier.widthIn(max = 420.dp).fillMaxWidth(),
                         icono = Iconos.Mas,
                         violeta = true,
                         habilitado = e.puedePublicar,
@@ -83,11 +87,11 @@ fun AnunciosPantalla(viewModel: AnunciosViewModel) {
                     }
                 }
             }
-            e.aviso?.let { item { MensajeInfo(it) } }
+            e.aviso?.let { completo { MensajeInfo(it) } }
             when {
-                e.cargando -> item { Cargando("Cargando anuncios…") }
-                e.error != null -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
-                e.anuncios.isEmpty() -> item {
+                e.cargando -> completo { Cargando("Cargando anuncios…") }
+                e.error != null -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.anuncios.isEmpty() -> completo {
                     XochiDice(
                         "Todavía no hay anuncios. Por ejemplo: «Cerramos el lunes festivo» o «Junta del personal a las 8:00».",
                         expresion = ExpresionXochi.FELIZ,
