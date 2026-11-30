@@ -58,6 +58,10 @@ import com.terapid.physiogestion.vista.componentes.TarjetaDato
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.componentes.plural
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.layout.widthIn
 
 /** VISTA del rol RECEPCIONISTA: agenda de toda la clínica, agrupada por fisioterapeuta. */
 @Composable
@@ -79,18 +83,18 @@ fun RecepcionPantalla(
     if (avisos != null) VigilarAvisos(avisos)
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item { EncabezadoRol("Agenda de la clínica", usuario, alCerrarSesion, alCambiarContrasena, resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null }) }
+            completo { EncabezadoRol("Agenda de la clínica", usuario, alCerrarSesion, alCambiarContrasena, resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null }) }
             if (avisos != null) {
-                item { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
-                item { TarjetaActivarNotificaciones(notificaciones, "Te avisamos cuando un paciente cancele su cita desde la app, para ofrecer esa hora a alguien más.", avisos::activarNotificaciones) }
+                completo { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
+                completo { TarjetaActivarNotificaciones(notificaciones, "Te avisamos cuando un paciente cancele su cita desde la app, para ofrecer esa hora a alguien más.", avisos::activarNotificaciones) }
             }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            completo {
+                Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = alAgendar, modifier = Modifier.weight(1f).heightIn(min = 52.dp), colors = ButtonDefaults.buttonColors(containerColor = ColoresPhysio.Violeta)) {
                         Text("Agendar cita", fontWeight = FontWeight.Bold)
                     }
@@ -98,18 +102,18 @@ fun RecepcionPantalla(
                 }
             }
             if (alAbrirCanjes != null) {
-                item {
-                    OutlinedButton(onClick = alAbrirCanjes, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Canjes de puntos y premios") }
+                completo {
+                    OutlinedButton(onClick = alAbrirCanjes, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Canjes de puntos y premios") }
                 }
             }
-            item {
+            completo {
                 SelectorDia(estado.etiquetaDia, { viewModel.cambiarDia(-1) }, { viewModel.cambiarDia(1) }, if (estado.fecha != estado.hoy) viewModel::irAHoy else null)
             }
-            estado.aviso?.let { item { MensajeInfo(it) } }
+            estado.aviso?.let { completo { MensajeInfo(it) } }
 
             when {
-                estado.cargando -> item { Cargando("Cargando agenda…") }
-                estado.error != null -> item { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
+                estado.cargando -> completo { Cargando("Cargando agenda…") }
+                estado.error != null -> completo { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
                 else -> {
                     // Cuántas citas hay en cada estado, dos tarjetas por fila.
                     items(EstadoCita.entries.chunked(2)) { par ->
@@ -120,7 +124,7 @@ fun RecepcionPantalla(
                         }
                     }
                     estado.porFisioterapeuta.forEach { (fisioterapeuta, citas) ->
-                        item {
+                        completo {
                             Text(
                                 "$fisioterapeuta · ${citas.size} citas",
                                 style = MaterialTheme.typography.titleMedium,
@@ -137,7 +141,7 @@ fun RecepcionPantalla(
                         }
                     }
                     if (estado.citas.isEmpty()) {
-                        item { Text("No hay citas este día.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        completo { Text("No hay citas este día.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }

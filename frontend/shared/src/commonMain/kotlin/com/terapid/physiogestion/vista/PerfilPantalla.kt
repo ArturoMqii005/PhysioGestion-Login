@@ -30,7 +30,9 @@ import com.terapid.physiogestion.datos.local.formatearTamano
 import com.terapid.physiogestion.modelo.Usuario
 import com.terapid.physiogestion.plataforma.formatearFechaHora
 import com.terapid.physiogestion.viewmodel.PerfilViewModel
+import com.terapid.physiogestion.vista.componentes.DosColumnas
 import com.terapid.physiogestion.vista.componentes.EncabezadoSecundario
+import com.terapid.physiogestion.vista.componentes.anchoCentrado
 import com.terapid.physiogestion.vista.componentes.Etiqueta
 import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.color
@@ -52,11 +54,12 @@ fun PerfilPantalla(
     val exportacion = exportar?.estado?.collectAsStateWithLifecycle()?.value
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp).anchoCentrado(1200.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             EncabezadoSecundario("Mi perfil", alRegresar)
 
+            DosColumnas(izquierda = {
             TarjetaPhysio {
                 Text(usuario.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text("@${usuario.usuario}", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -140,6 +143,7 @@ fun PerfilPantalla(
                 }
             }
 
+            }, derecha = {
             Seccion("Permisos") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -200,6 +204,7 @@ fun PerfilPantalla(
             OutlinedButton(onClick = alCerrarSesion, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Cerrar sesión")
             }
+            })
         }
     }
 }

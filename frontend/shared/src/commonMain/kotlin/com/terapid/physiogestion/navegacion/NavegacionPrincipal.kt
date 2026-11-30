@@ -29,6 +29,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.terapid.physiogestion.viewmodel.ProgresoViewModel
 import com.terapid.physiogestion.vista.ProgresoPantalla
 import com.terapid.physiogestion.vista.componentes.ANCHO_PANTALLA_AMPLIA
+import com.terapid.physiogestion.vista.componentes.Centrado
+import com.terapid.physiogestion.vista.componentes.LocalPantallaAmplia
 import com.terapid.physiogestion.vista.componentes.BarraPestanas
 import com.terapid.physiogestion.vista.componentes.RielPestanas
 import com.terapid.physiogestion.vista.componentes.Iconos
@@ -222,9 +224,11 @@ fun NavegacionPrincipal() {
         RielPestanas(pestanasVisibles, indicePestana, ::irAPestana, Modifier.fillMaxHeight())
     }
     SharedTransitionLayout(Modifier.weight(1f).fillMaxHeight()) {
-    CompositionLocalProvider(LocalTransicionCompartida provides this, LocalBarraInferior provides !ancha) {
+    CompositionLocalProvider(LocalTransicionCompartida provides this, LocalBarraInferior provides !ancha, LocalPantallaAmplia provides ancha) {
+    // Todo el ancho junto al menú lateral: cada pantalla acomoda sus tarjetas en columnas
+    // (ListaAdaptable) o se centra si es un formulario, el chat o la cámara (Centrado).
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    Box(Modifier.fillMaxHeight().widthIn(max = ANCHO_MAXIMO_CONTENIDO).fillMaxWidth()) {
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = navegador,
         startDestination = RutaLogin,
@@ -337,7 +341,7 @@ fun NavegacionPrincipal() {
         composable<RutaBitacora> {
             val comoPestana = esPestana(RutaBitacora)
             ConBarra(comoPestana) {
-                BitacoraPantalla(viewModel { BitacoraViewModel(Dependencias.extras) }, alRegresar = if (comoPestana) null else ({ navegador.popBackStack() }))
+                Centrado(1180.dp) { BitacoraPantalla(viewModel { BitacoraViewModel(Dependencias.extras) }, alRegresar = if (comoPestana) null else ({ navegador.popBackStack() })) }
             }
         }
         composable<RutaAcompanante> {
@@ -354,12 +358,12 @@ fun NavegacionPrincipal() {
         composable<RutaMensajes> { entrada ->
             val usuario = sesion?.usuario ?: return@composable
             val ruta = entrada.toRoute<RutaMensajes>()
-            MensajesPantalla(
+            Centrado(920.dp) { MensajesPantalla(
                 viewModel = viewModel { MensajesViewModel(Dependencias.extras, ruta.pacienteId.takeIf { it > 0 }) },
                 titulo = ruta.titulo,
                 soyPaciente = usuario.rol == Rol.PACIENTE,
                 alRegresar = { navegador.popBackStack() },
-            )
+            ) }
         }
         composable<RutaDolor> {
             DolorPantalla(viewModel { DolorViewModel(Dependencias.extras) }, alRegresar = { navegador.popBackStack() })
@@ -564,7 +568,7 @@ fun NavegacionPrincipal() {
             val ruta = entrada.toRoute<RutaEjercicio>()
             // Se comparte el ViewModel de la rutina para marcar el ejercicio al terminar.
             val rutinaVm = rutinaViewModelCompartido(navegador, usuario)
-            EjercicioPantalla(
+            Centrado(960.dp) { EjercicioPantalla(
                 viewModel = viewModel {
                     EjercicioViewModel(
                         idEjercicio = ruta.idEjercicio,
@@ -580,12 +584,12 @@ fun NavegacionPrincipal() {
                     rutinaVm?.medicionRegistrada(ruta.idEjercicio, completado)
                     navegador.popBackStack()
                 },
-            )
+            ) }
         }
 
         composable<RutaEscaleras> {
             val usuario = sesion?.usuario ?: return@composable
-            EscalerasPantalla(
+            Centrado(820.dp) { EscalerasPantalla(
                 viewModel = viewModel {
                     EscalerasViewModel(
                         pacienteId = usuario.pacienteId ?: 0,
@@ -597,7 +601,7 @@ fun NavegacionPrincipal() {
                     )
                 },
                 alRegresar = { navegador.popBackStack() },
-            )
+            ) }
         }
 
         composable<RutaHistorial> {
@@ -611,12 +615,12 @@ fun NavegacionPrincipal() {
         composable<RutaDetalleSesion> { entrada ->
             val usuario = sesion?.usuario ?: return@composable
             val ruta = entrada.toRoute<RutaDetalleSesion>()
-            DetalleSesionPantalla(
+            Centrado(820.dp) { DetalleSesionPantalla(
                 viewModel = viewModel {
                     DetalleSesionViewModel(ruta.idSesion, Dependencias.sesiones, Dependencias.rutinas, usuario.pacienteId ?: 0)
                 },
                 alRegresar = { navegador.popBackStack() },
-            )
+            ) }
         }
 
         composable<RutaPerfil> {
@@ -667,8 +671,6 @@ fun NavegacionPrincipal() {
     }
 }
 
-/** Ancho máximo del contenido en pantallas anchas: las tarjetas no se estiran de lado a lado. */
-private val ANCHO_MAXIMO_CONTENIDO = 760.dp
 
 /** false cuando las pestañas van en el menú lateral: las pantallas ya no dejan espacio abajo para la barra. */
 private val LocalBarraInferior = staticCompositionLocalOf { true }

@@ -58,6 +58,10 @@ import com.terapid.physiogestion.vista.componentes.TituloSeccion
 import com.terapid.physiogestion.vista.componentes.mezcla
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
 import com.terapid.physiogestion.vista.tema.Movimiento
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.layout.widthIn
 
 /**
  * VISTA «Tu progreso» del paciente: cómo cambia su dolor, su ritmo en las
@@ -69,12 +73,12 @@ fun ProgresoPantalla(viewModel: ProgresoViewModel, alAbrirHistorial: () -> Unit,
     val e by viewModel.estado.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.cargar() }
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
-        LazyColumn(
+        ListaAdaptable(
             Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            espacio = 14.dp,
         ) {
-            item {
+            completo {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Tu progreso", style = MaterialTheme.typography.headlineLarge, color = ColoresPhysio.Texto)
                     Text(
@@ -85,13 +89,13 @@ fun ProgresoPantalla(viewModel: ProgresoViewModel, alAbrirHistorial: () -> Unit,
                 }
             }
             if (e.cargando) {
-                item { Cargando("Calculando tu progreso…") }
-                return@LazyColumn
+                completo { Cargando("Calculando tu progreso…") }
+                return@ListaAdaptable
             }
             item { TarjetaDolor(e.dolor, e.textoDolor, e.umbralDolor) }
             item { TarjetaRitmo(e.ritmo, e.mejoraRitmo, alAbrirEscaleras) }
             item { TarjetaConstancia(e.calendario, e.diasConSesion, e.diasTranscurridos) }
-            item { BotonPildora("Ver mi historial completo", alAbrirHistorial, Modifier.fillMaxWidth(), icono = Iconos.Reloj) }
+            completo { BotonPildora("Ver mi historial completo", alAbrirHistorial, Modifier.widthIn(max = 420.dp).fillMaxWidth(), icono = Iconos.Reloj) }
         }
     }
 }

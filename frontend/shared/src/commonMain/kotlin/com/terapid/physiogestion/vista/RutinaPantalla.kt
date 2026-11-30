@@ -73,6 +73,16 @@ import com.terapid.physiogestion.vista.componentes.TituloSeccion
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
 import com.terapid.physiogestion.vista.tema.Movimiento
 import kotlinx.coroutines.launch
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import com.terapid.physiogestion.vista.componentes.LocalPantallaAmplia
+import com.terapid.physiogestion.vista.componentes.anchoCentrado
+import com.terapid.physiogestion.modelo.Ejercicio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Dp
 
 /**
  * VISTA «Mi rutina» del PACIENTE (v1.5), presentada como la página de una serie:
@@ -122,14 +132,15 @@ private fun ContenidoRutina(
     alVerHistorial: () -> Unit,
 ) {
     val rutina = estado.rutina ?: return
-    val lista = rememberLazyListState()
+    val lista = rememberLazyStaggeredGridState()
+    val amplia = LocalPantallaAmplia.current
     val alcance = rememberCoroutineScope()
     val siguiente = rutina.ejercicios.withIndex().firstOrNull { it.value.id !in estado.completados }
     val indiceFormulario = 4 + rutina.ejercicios.size
 
-    LazyColumn(state = lista, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    ListaAdaptable(estado = lista, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), espacio = 0.dp) {
         // ---------------- Portada ----------------
-        item(key = "portada") {
+        completo(key = "portada") {
             Box(Modifier.fillMaxWidth()) {
                 PortadaEscaleras(
                     ColoresPhysio.Violeta,
@@ -142,7 +153,7 @@ private fun ContenidoRutina(
                     BotonRedondo(Iconos.Reloj, "Ver mi historial", alVerHistorial, tamano = 48.dp, fondo = ColoresPhysio.Fondo.copy(alpha = 0.55f))
                 }
                 Column(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 218.dp),
+                    Modifier.padding(start = 20.dp, end = 20.dp, top = 218.dp).anchoCentrado(720.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -194,12 +205,12 @@ private fun ContenidoRutina(
         }
 
         // ---------------- Ejercicios como episodios ----------------
-        item(key = "episodios") {
+        completo(key = "episodios") {
             Column(Modifier.padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TituloSeccion("Ejercicios de hoy", Modifier.padding(horizontal = 20.dp))
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemsIndexed(rutina.ejercicios, key = { _, e -> e.id }) { i, e ->
+                val episodio: @Composable (Int, Ejercicio, Dp) -> Unit = { i, e, ancho ->
                         TarjetaEpisodio(
+                            ancho = ancho,
                             numero = i + 1,
                             zona = e.zonaCorporal,
                             titulo = "${i + 1}. ${e.nombre}",
@@ -212,13 +223,26 @@ private fun ContenidoRutina(
                             completado = e.id in estado.completados,
                             avance = if (siguiente?.value?.id == e.id && estado.mediciones[e.id] != null) 0.5f else null,
                         )
+                }
+                if (amplia) {
+                    // Columnas iguales que llenan el ancho (236 dp como mínimo).
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                        val columnas = ((maxWidth + 12.dp) / (236.dp + 12.dp)).toInt().coerceIn(1, maxOf(1, rutina.ejercicios.size))
+                        val ancho = ((maxWidth - 12.dp * (columnas - 1)) / columnas).value.toInt().dp
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            rutina.ejercicios.forEachIndexed { i, e -> episodio(i, e, ancho) }
+                        }
+                    }
+                } else {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        itemsIndexed(rutina.ejercicios, key = { _, e -> e.id }) { i, e -> episodio(i, e, 236.dp) }
                     }
                 }
             }
         }
 
         // ---------------- Avance ----------------
-        item(key = "avance") {
+        completo(key = "avance") {
             val avance by animateFloatAsState(estado.avance, Movimiento.resorteProgreso(), label = "avanceRutina")
             Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -231,7 +255,7 @@ private fun ContenidoRutina(
             }
         }
 
-        item(key = "separador") { Box(Modifier.height(0.dp)) }
+        completo(key = "separador") { Box(Modifier.height(0.dp)) }
 
         itemsIndexed(rutina.ejercicios, key = { _, e -> "detalle-${e.id}" }) { i, ejercicio ->
             Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).animateItem()) {
@@ -247,8 +271,8 @@ private fun ContenidoRutina(
         }
 
         // ---------------- Cómo se sintió y guardar ----------------
-        item(key = "formulario") {
-            Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        completo(key = "formulario") {
+            Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).anchoCentrado(760.dp)) {
                 TarjetaSuave {
                     Text("¿Cómo te sientes?", style = MaterialTheme.typography.titleLarge, color = ColoresPhysio.Texto)
                     SelectorDolor("Dolor antes de la sesión", estado.dolorAntes, viewModel::cambiarDolorAntes)
@@ -266,8 +290,8 @@ private fun ContenidoRutina(
             }
         }
 
-        item(key = "guardar") {
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        completo(key = "guardar") {
+            Column(Modifier.padding(horizontal = 20.dp).anchoCentrado(760.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(estado.aviso != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Text(estado.aviso.orEmpty(), color = ColoresPhysio.Pendiente, style = MaterialTheme.typography.bodyMedium)
                 }

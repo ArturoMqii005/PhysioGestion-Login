@@ -55,6 +55,16 @@ import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import com.terapid.physiogestion.vista.componentes.DosColumnas
+import com.terapid.physiogestion.vista.componentes.EncabezadoSecundario
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Surface
 
 /*
  * VISTAS de la operación clínica (fase 2): agendar o reprogramar una cita, lista y
@@ -149,13 +159,21 @@ fun AgendarCitaPantalla(viewModel: AgendarCitaViewModel, alRegresar: () -> Unit,
 @Composable
 fun PacientesPantalla(viewModel: PacientesViewModel, hoy: String, alRegresar: () -> Unit, alAbrir: (Int) -> Unit) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
-    PantallaFormulario("Pacientes", "${e.pacientes.size} en total. Toca uno para ver su ficha.", alRegresar) {
-        CampoTexto(e.filtro, viewModel::cambiarFiltro, "Buscar por nombre", mayusculas = KeyboardCapitalization.Words, accion = ImeAction.Done)
-        when {
-            e.cargando -> Cargando("Cargando pacientes…")
-            e.error != null -> ErrorConReintento(e.error ?: "", viewModel::cargar)
-            e.visibles.isEmpty() -> Text("No hay pacientes que coincidan.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> e.visibles.forEach { FilaPaciente(it, hoy) { alAbrir(it.pacienteId) } }
+    // En el teléfono, una columna; en pantalla ancha, las fichas en varias columnas.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        ListaAdaptable(Modifier.fillMaxSize().safeDrawingPadding()) {
+            completo { EncabezadoSecundario("Pacientes", alRegresar, "${e.pacientes.size} en total. Toca uno para ver su ficha.") }
+            completo {
+                Box(Modifier.widthIn(max = 560.dp)) {
+                    CampoTexto(e.filtro, viewModel::cambiarFiltro, "Buscar por nombre", mayusculas = KeyboardCapitalization.Words, accion = ImeAction.Done)
+                }
+            }
+            when {
+                e.cargando -> completo { Cargando("Cargando pacientes…") }
+                e.error != null -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
+                e.visibles.isEmpty() -> completo { Text("No hay pacientes que coincidan.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                else -> items(e.visibles, key = { it.pacienteId }) { FilaPaciente(it, hoy) { alAbrir(it.pacienteId) } }
+            }
         }
     }
 }
@@ -194,12 +212,14 @@ fun FichaPacientePantalla(
 ) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     val ficha = e.ficha
-    PantallaFormulario(ficha?.resumen?.nombre ?: "Ficha del paciente", ficha?.resumen?.correo, alRegresar) {
+    PantallaFormulario(ficha?.resumen?.nombre ?: "Ficha del paciente", ficha?.resumen?.correo, alRegresar, anchoMaximo = 1200.dp) {
         when {
             e.cargando -> Cargando("Cargando ficha…")
             ficha == null -> ErrorConReintento(e.error ?: "No se pudo cargar la ficha.", viewModel::cargar)
             else -> {
                 val r = ficha.resumen
+                // Pantalla ancha: datos, citas y rutina a la izquierda; lo que hace en casa a la derecha.
+                DosColumnas(izquierda = {
                 TarjetaPhysio {
                     Text("Fisioterapeuta", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(r.fisioterapeuta ?: "Sin asignar", color = if (r.fisioterapeuta == null) ColoresPhysio.Pendiente else MaterialTheme.colorScheme.onSurface)
@@ -250,6 +270,7 @@ fun FichaPacientePantalla(
                     }
                 }
 
+                }, derecha = {
                 if (ficha.sesionesRecientes.isNotEmpty()) {
                     Text("Últimas sesiones en casa", style = MaterialTheme.typography.titleMedium)
                     ficha.sesionesRecientes.forEach { s ->
@@ -273,6 +294,7 @@ fun FichaPacientePantalla(
                 }
                 // Mensajes, dolor fuera de sesión, puntos, exportar y contraseña temporal (v1.7).
                 if (seguimiento != null) SeccionSeguimiento(seguimiento, r.nombre) { alAbrirMensajes(r.nombre) }
+                })
             }
         }
     }
