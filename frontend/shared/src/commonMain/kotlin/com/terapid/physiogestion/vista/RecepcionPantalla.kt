@@ -1,5 +1,8 @@
 package com.terapid.physiogestion.vista
 
+import androidx.compose.foundation.layout.Column
+import com.terapid.physiogestion.vista.componentes.Ayudas
+import com.terapid.physiogestion.vista.componentes.BotonAyuda
 import com.terapid.physiogestion.vista.componentes.Iconos
 import androidx.compose.ui.unit.sp
 import com.terapid.physiogestion.viewmodel.ResumenAvisosViewModel
@@ -93,7 +96,12 @@ fun RecepcionPantalla(
             contentPadding = PaddingValues(16.dp),
             espacio = 12.dp,
         ) {
-            completo { EncabezadoRol("Agenda de la clínica", usuario, alCerrarSesion, alCambiarContrasena, resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null }) }
+            completo {
+                Column {
+                    EncabezadoRol("Agenda de la clínica", usuario, alCerrarSesion, alCambiarContrasena, resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null })
+                    BotonAyuda(Ayudas.RECEPCION)
+                }
+            }
             if (avisos != null) {
                 completo { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
                 completo { TarjetaActivarNotificaciones(notificaciones, "Te avisamos cuando un paciente cancele su cita desde la app, para ofrecer esa hora a alguien más.", avisos::activarNotificaciones) }

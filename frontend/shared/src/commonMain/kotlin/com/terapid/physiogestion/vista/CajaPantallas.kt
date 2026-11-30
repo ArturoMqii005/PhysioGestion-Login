@@ -93,6 +93,7 @@ fun CajaPantalla(
                     val texto = "Aquí se cobra a los pacientes y se hace el corte del día."
                     if (alRegresar != null) EncabezadoSecundario("Caja", alRegresar, texto) else EncabezadoSeccion("Caja", texto)
                     BotonPildora("Nuevo cobro", { alCobrar(null) }, Modifier.widthIn(max = 420.dp).fillMaxWidth(), icono = Iconos.Mas, violeta = true)
+                    com.terapid.physiogestion.vista.componentes.BotonAyuda(com.terapid.physiogestion.vista.componentes.Ayudas.CAJA)
                     FilaDesplazable {
                         PestanaCaja.entries.forEach { p ->
                             val texto = when (p) {

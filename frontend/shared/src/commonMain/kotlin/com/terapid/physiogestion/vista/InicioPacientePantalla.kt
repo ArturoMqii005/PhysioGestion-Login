@@ -220,6 +220,11 @@ fun InicioPacientePantalla(
             item(key = "portada") {
                 Portada(usuario, estado, paginas, proximaCita, citas?.hoy.orEmpty(), resumenAvisos.sinLeer, alAbrirAvisos, alAbrirPerfil, alAbrirRutina, alAbrirHistorial, alAbrirEscaleras, amplia)
             }
+            item(key = "ayuda") {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
+                    com.terapid.physiogestion.vista.componentes.BotonAyuda(com.terapid.physiogestion.vista.componentes.Ayudas.INICIO_PACIENTE)
+                }
+            }
 
             if (amplia) {
                 // Pantalla ancha: ejercicios y citas a la izquierda; avisos, puntos y accesos a la derecha.

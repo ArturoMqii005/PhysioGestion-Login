@@ -297,7 +297,10 @@ private fun ContenidoRutina(
         // ---------------- Ejercicios como episodios ----------------
         completo(key = "episodios") {
             Column(Modifier.padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TituloSeccion("Ejercicios de hoy", Modifier.padding(horizontal = 20.dp))
+                Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TituloSeccion("Ejercicios de hoy", Modifier.weight(1f))
+                    com.terapid.physiogestion.vista.componentes.BotonAyuda(com.terapid.physiogestion.vista.componentes.Ayudas.RUTINA)
+                }
                 val episodio: @Composable (Int, Ejercicio, Dp) -> Unit = { i, e, ancho ->
                         TarjetaEpisodio(
                             ancho = ancho,
