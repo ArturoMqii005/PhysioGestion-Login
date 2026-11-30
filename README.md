@@ -91,7 +91,35 @@ Sobre el proyecto del login se integraron las prácticas de la estructura de la 
 con rutina de la Ft. Mariana Soto). Recepción genera códigos nuevos desde su pantalla. Sin proveedor de correo configurado,
 el código de 6 dígitos aparece en el registro del servidor (`railway logs`).
 
-## Lo que se agregó en la versión 1.7 (web con Compose)
+## Lo que se agregó en la versión 1.7 · 2ª parte (funciones del ERS, datos de demostración e iOS)
+
+|Cambio|Quién lo usa|Dónde|
+|-|-|-|
+|**Premios**: puntos calculados en el servidor (10 por ejercicio, 20 por rutina completa, tope de 60 al día, 15 por cita atendida), nivel, racha con un día de gracia y canje de recompensas|Paciente (pestaña Premios)|`RecompensasServicio` · `RecompensasPantalla`|
+|**Canjes**: el paciente pide su premio, los puntos se apartan y solo se descuentan cuando recepción lo entrega; rechazo con motivo; catálogo con costo y vigencia|Recepción y administración|`CanjesPantalla` (pestaña en la web, botón en el teléfono)|
+|**Mensajes** entre el paciente y su fisioterapeuta, con aviso y push|Paciente y fisioterapeuta|`SeguimientoClinicoServicio` · `MensajesPantalla`|
+|**¿Te duele?**: dolor fuera de sesión (0–10, zona y nota); si llega a su límite, avisa al fisioterapeuta|Paciente|`DolorPantalla`|
+|**Exportar historial** en CSV para Excel (sesiones, dolor, citas y canjes): descarga en la web, «Compartir» en Android, Archivos en iOS|Paciente (Perfil) y personal (ficha)|`/historial.csv` · `Exportar.kt`|
+|**Acompañante**: el paciente invita a un familiar con un código; ve solo sus citas o su progreso (lo que autorice) y lo puede quitar en cualquier momento|Paciente y rol ACOMPAÑANTE|`AcompanantesServicio` · `AcompanantesPantalla` · `InicioAcompanantePantalla`|
+|**Bitácora**: cada operación que cambia datos (quién, cuándo, qué, desde dónde y si fue app o web), sin guardar contraseñas ni datos de salud|Administración|`plugins/Bitacora.kt` · `BitacoraPantalla`|
+|**Recuperar la cuenta sin correo**: mientras la clínica no tenga proveedor de correo, el registro queda listo sin código y recepción o administración dan una **contraseña temporal** (al entrar se pide cambiarla)|Todos|`restablecerPorPersonal` · ficha del paciente · Usuarios|
+|**Datos de demostración**: botón en Administración que agrega 5 pacientes con 2 semanas de sesiones, citas, mensajes, dolor, canjes y un acompañante (no borra nada y no se repite)|Administración|`DatosDemoServicio`|
+|**iOS**: la app se compila en una Mac de GitHub (flujo `iOS`) y deja la app del simulador como artefacto; en el iPhone, la web funciona en Safari|—|`.github/workflows/ios.yml`|
+
+**Cuentas de demostración** (después de tocar «Cargar datos de demostración» como `admin`; todas con la contraseña `Demo2026`):
+
+|Usuario|Quién es|
+|-|-|
+|`lucia.demo`|Lucía Hernández Soto · constante, ya canjeó una liga|
+|`miguel.demo`|Miguel Ángel Ortiz Reyes · cumplimiento parcial, pidió cambiar su cita (Ft. Mariana)|
+|`rosa.demo`|Rosa María Juárez Peña · dolor alto (semáforo rojo)|
+|`daniel.demo`|Daniel Castillo Mora · 5 días sin hacer su rutina (Ft. Mariana)|
+|`patricia.demo`|Patricia Gómez Vargas · paciente nueva|
+|`acompanante`|Lucía Ramírez Cruz · acompañante de Jorge (`paciente`): ve sus citas y su progreso|
+
+`paciente` (Jorge) también recibe 12 días de sesiones, mensajes con su fisioterapeuta, un registro de dolor y un canje pendiente.
+
+## Lo que se agregó en la versión 1.7 · 1ª parte (web con Compose)
 
 |Cambio|Dónde|
 |-|-|

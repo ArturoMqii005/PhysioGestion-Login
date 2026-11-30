@@ -115,7 +115,7 @@ class ClinicaServicio(
         cuentas.usuarios().filter { it.rol == Rol.PACIENTE && it.pacienteId != null }.forEach {
             porId[it.pacienteId!!] = PacienteConocido(it.pacienteId, it.nombre, it.correo, tieneCuenta = true)
         }
-        cuentas.invitaciones().forEach { inv ->
+        cuentas.invitaciones().filter { !it.paraAcompanante }.forEach { inv ->
             porId.putIfAbsent(inv.pacienteId, PacienteConocido(inv.pacienteId, inv.nombrePaciente, null, tieneCuenta = false))
         }
         rutinas.values.forEach { r -> porId.putIfAbsent(r.pacienteId, PacienteConocido(r.pacienteId, r.paciente, null, tieneCuenta = false)) }
@@ -135,6 +135,8 @@ class ClinicaServicio(
         Rol.FISIOTERAPEUTA -> pacientesConocidos().filter { it.pacienteId in pacientesDe(usuario.id) }
         Rol.ADMINISTRADOR, Rol.RECEPCIONISTA -> pacientesConocidos()
         Rol.PACIENTE -> pacientesConocidos().filter { it.pacienteId == usuario.pacienteId }
+        // El acompañante consulta lo autorizado con /acompanante, no la ficha clínica.
+        Rol.ACOMPANANTE -> emptyList()
     }
 
     fun puedeVer(usuario: UsuarioPublico, pacienteId: Int): Boolean = pacientesVisibles(usuario).any { it.pacienteId == pacienteId }
@@ -214,6 +216,9 @@ class ClinicaServicio(
         .sortedWith(compareBy({ it.hora }, { it.id }))
 
     /** Citas de hoy en adelante de un paciente (CIT-08). */
+    /** Todas las citas de un paciente (historial y próximas). */
+    fun citasDelPaciente(pacienteId: Int): List<Cita> = citas.values.filter { it.pacienteId == pacienteId }.sortedWith(compareBy({ it.fecha }, { it.hora }))
+
     fun proximasDe(pacienteId: Int): List<Cita> {
         val hoy = hoy().toString()
         return citas.values.filter { it.pacienteId == pacienteId && it.fecha >= hoy }
@@ -360,6 +365,7 @@ class ClinicaServicio(
                 Rol.ADMINISTRADOR, Rol.RECEPCIONISTA -> true
                 Rol.FISIOTERAPEUTA -> it.fisioterapeutaId == usuario.id
                 Rol.PACIENTE -> it.pacienteId == usuario.pacienteId
+                Rol.ACOMPANANTE -> false
             }
         }
         .sortedByDescending { it.id }
@@ -458,6 +464,7 @@ class ClinicaServicio(
                 if (nuevo != EstadoCita.CANCELADA) throw AccesoDenegado("Desde la app solo puedes cancelar tu cita.")
                 if (dia.isBefore(hoy())) throw DatosNoProcesables("Esa cita ya pasó.")
             }
+            Rol.ACOMPANANTE -> throw AccesoDenegado()
         }
         if (nuevo == EstadoCita.ATENDIDA || nuevo == EstadoCita.NO_ASISTIO) {
             if (dia.isAfter(hoy())) throw DatosNoProcesables("La asistencia se marca el día de la cita.")

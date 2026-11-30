@@ -26,6 +26,14 @@ enum class TipoAviso {
     ANUNCIO,
     /** Revisión diaria: pacientes del fisioterapeuta sin hacer su rutina. */
     PACIENTES_INACTIVOS,
+    /** Un paciente pidió canjear sus puntos (a recepción). */
+    CANJE_SOLICITADO,
+    /** Recepción autorizó o rechazó un canje (al paciente). */
+    CANJE_RESUELTO,
+    /** Mensaje nuevo entre el fisioterapeuta y el paciente. */
+    MENSAJE,
+    /** Alguien aceptó o perdió el acceso de acompañante. */
+    ACOMPANANTE,
     /** Un tipo que agregó el servidor después de esta versión de la app. */
     OTRO,
 }

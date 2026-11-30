@@ -63,6 +63,7 @@ fun rutaInicialPara(rol: Rol): Any = when (rol) {
     Rol.FISIOTERAPEUTA -> RutaFisioterapeuta
     Rol.RECEPCIONISTA -> RutaRecepcion
     Rol.PACIENTE -> RutaPaciente
+    Rol.ACOMPANANTE -> RutaAcompanante
 }
 
 // ---------------- Cuentas (antes de iniciar sesión o antes de abrir la vista del rol) ----------------
@@ -140,6 +141,36 @@ data object RutaSolicitudes
 /** Recepción y administración: anuncios de la clínica. */
 @Serializable
 data object RutaAnuncios
+
+// ---------------- Versión 1.7: premios, mensajes, dolor, acompañantes, canjes y bitácora ----------------
+
+/** Pestaña «Premios» del paciente: puntos, nivel, racha y canjes. */
+@Serializable
+data object RutaRecompensas
+
+/** Conversación con el fisioterapeuta. pacienteId = 0: la del propio paciente. */
+@Serializable
+data class RutaMensajes(val pacienteId: Int = 0, val titulo: String = "Mensajes")
+
+/** El paciente anota dolor fuera de sus sesiones. */
+@Serializable
+data object RutaDolor
+
+/** El paciente invita o quita a sus acompañantes. */
+@Serializable
+data object RutaAcompanantes
+
+/** Vista principal de la cuenta ACOMPAÑANTE. */
+@Serializable
+data object RutaAcompanante
+
+/** Recepción y administración: canjes de puntos y catálogo de recompensas. */
+@Serializable
+data object RutaCanjes
+
+/** Administración: bitácora de operaciones. */
+@Serializable
+data object RutaBitacora
 
 fun Cita.aRutaReprogramar() = RutaReprogramarCita(id, paciente, pacienteId ?: 0, fisioterapeutaId, fisioterapeuta, fecha, hora, duracionMinutos, motivo)
 

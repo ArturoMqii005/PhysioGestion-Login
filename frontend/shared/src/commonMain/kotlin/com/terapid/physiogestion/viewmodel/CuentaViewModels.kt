@@ -49,6 +49,8 @@ data class RegistroUiState(
     val error: String? = null,
     /** Cuando no es null, la cuenta se creó y la vista va a confirmar este correo. */
     val correoRegistrado: String? = null,
+    /** La clínica todavía no envía correos: la cuenta quedó lista y basta con iniciar sesión. */
+    val cuentaLista: String? = null,
 ) {
     val fuerza: Int get() = ReglasCuenta.fuerza(contrasena)
 }
@@ -126,8 +128,11 @@ class RegistroViewModel(private val cuentas: CuentaRepositorio) : ViewModel() {
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             try {
-                cuentas.registrar(s.codigo, s.usuario, s.correo, s.contrasena, s.aceptaAviso)
-                _estado.update { it.copy(cargando = false, correoRegistrado = s.correo.lowercase(), contrasena = "", confirmacion = "") }
+                val r = cuentas.registrar(s.codigo, s.usuario, s.correo, s.contrasena, s.aceptaAviso)
+                _estado.update {
+                    if (r.requiereVerificacion) it.copy(cargando = false, correoRegistrado = s.correo.lowercase(), contrasena = "", confirmacion = "")
+                    else it.copy(cargando = false, cuentaLista = r.mensaje, contrasena = "", confirmacion = "")
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

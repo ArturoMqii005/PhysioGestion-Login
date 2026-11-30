@@ -61,6 +61,9 @@ fun AdministradorPantalla(
     alCambiarContrasena: (() -> Unit)? = null,
     avisos: ResumenAvisosViewModel? = null,
     alAbrirAvisos: () -> Unit = {},
+    herramientas: com.terapid.physiogestion.viewmodel.HerramientasAdminViewModel? = null,
+    alAbrirCanjes: () -> Unit = {},
+    alAbrirBitacora: () -> Unit = {},
 ) {
     val resumenAvisos by avisos.resumenOVacio.collectAsStateWithLifecycle()
     if (avisos != null) VigilarAvisos(avisos)
@@ -99,6 +102,9 @@ fun AdministradorPantalla(
                     if (viewModel.puedeAdministrar) {
                         item { FormularioAlta(viewModel) }
                     }
+                    if (herramientas != null) {
+                        item { TarjetaHerramientasAdmin(herramientas, alAbrirCanjes, alAbrirBitacora) }
+                    }
                     estado.aviso?.let { item { MensajeInfo(it) } }
                     item {
                         Text(
@@ -113,6 +119,7 @@ fun AdministradorPantalla(
                             cambiando = estado.cambiandoId == u.id,
                             alAlternar = if (viewModel.puedeAdministrar) ({ viewModel.alternarActivo(u) }) else null,
                             alEditar = if (viewModel.puedeAdministrar) ({ viewModel.abrirEdicion(u) }) else null,
+                            alRestablecer = if (herramientas != null && u.id != usuario.id) ({ herramientas.pedirRestablecer(u) }) else null,
                         )
                     }
                 }
@@ -217,7 +224,7 @@ private fun FormularioAlta(viewModel: AdministradorViewModel) {
 }
 
 @Composable
-private fun FilaUsuario(u: Usuario, esYo: Boolean, cambiando: Boolean, alAlternar: (() -> Unit)?, alEditar: (() -> Unit)?) {
+private fun FilaUsuario(u: Usuario, esYo: Boolean, cambiando: Boolean, alAlternar: (() -> Unit)?, alEditar: (() -> Unit)?, alRestablecer: (() -> Unit)? = null) {
     TarjetaPhysio(borde = if (u.activo) MaterialTheme.colorScheme.outline else ColoresPhysio.Alerta) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -232,6 +239,7 @@ private fun FilaUsuario(u: Usuario, esYo: Boolean, cambiando: Boolean, alAlterna
             if (!u.correoVerificado) Etiqueta("Correo sin confirmar", ColoresPhysio.Pendiente)
             if (esYo) Etiqueta("Tú", ColoresPhysio.AzulClaro)
             Column(Modifier.weight(1f)) {}
+            if (alRestablecer != null) BotonEnlace("Contraseña", alRestablecer, habilitado = !cambiando)
             if (alEditar != null) BotonEnlace("Editar", alEditar, habilitado = !cambiando)
             if (alAlternar != null && !esYo) {
                 BotonEnlace(if (u.activo) "Desactivar" else "Activar", alAlternar, habilitado = !cambiando)

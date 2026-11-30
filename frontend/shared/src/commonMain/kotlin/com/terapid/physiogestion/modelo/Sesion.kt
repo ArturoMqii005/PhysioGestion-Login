@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 
 /** Perfiles de trabajo. Cada uno tiene su propia vista en la app. */
 @Serializable
-enum class Rol { ADMINISTRADOR, FISIOTERAPEUTA, RECEPCIONISTA, PACIENTE }
+enum class Rol { ADMINISTRADOR, FISIOTERAPEUTA, RECEPCIONISTA, PACIENTE, ACOMPANANTE }
 
 /** Usuario que devuelve el servidor (nunca incluye la contraseña). */
 @Serializable

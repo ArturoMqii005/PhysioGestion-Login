@@ -115,6 +115,11 @@ fun InicioPacientePantalla(
     avisos: ResumenAvisosViewModel? = null,
     alAbrirAvisos: () -> Unit = {},
     alMedirEjercicio: (Int) -> Unit = { alAbrirRutina() },
+    alAbrirMensajes: (() -> Unit)? = null,
+    alRegistrarDolor: (() -> Unit)? = null,
+    /** Puntos y racha calculados en el servidor (incluyen lo hecho en otros dispositivos). */
+    saldo: com.terapid.physiogestion.modelo.SaldoPuntos? = null,
+    alAbrirPremios: (() -> Unit)? = null,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val resumenAvisos by avisos.resumenOVacio.collectAsStateWithLifecycle()
@@ -168,8 +173,13 @@ fun InicioPacientePantalla(
 
             item(key = "numeros") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Numero("${estado.racha}", if (estado.racha == 1) "día seguido" else "días seguidos", ColoresPhysio.Lila, Modifier.weight(1f))
-                    Numero("${estado.puntos}", "puntos", ColoresPhysio.Lavanda, Modifier.weight(1f))
+                    val racha = maxOf(saldo?.racha ?: 0, estado.racha)
+                    Numero("$racha", if (racha == 1) "día seguido" else "días seguidos", ColoresPhysio.Lila, Modifier.weight(1f))
+                    Numero(
+                        "${saldo?.disponibles ?: estado.puntos}",
+                        if (saldo != null) "puntos · nivel ${saldo.nombreNivel}" else "puntos",
+                        ColoresPhysio.Lavanda, Modifier.weight(1f), alAbrirPremios,
+                    )
                 }
             }
 
@@ -199,6 +209,14 @@ fun InicioPacientePantalla(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Acceso("Prueba de escaleras", "Barómetro y pasos", Iconos.Escalera, ColoresPhysio.Exito, alAbrirEscaleras, Modifier.weight(1f))
                     Acceso("Mi historial", "Sesiones anteriores", Iconos.Reloj, ColoresPhysio.AzulClaro, alAbrirHistorial, Modifier.weight(1f))
+                }
+            }
+            if (alAbrirMensajes != null && alRegistrarDolor != null) {
+                item(key = "accesos2") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Acceso("Mensajes", "Habla con tu fisio", Iconos.Mensaje, ColoresPhysio.Lila, alAbrirMensajes, Modifier.weight(1f))
+                        Acceso("¿Te duele?", "Anota tu dolor", Iconos.Rayo, ColoresPhysio.Durazno, alRegistrarDolor, Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -478,8 +496,8 @@ private val DIAS_CORTOS = listOf("LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DO
 // ======================================================================= DATOS DEL DÍA
 
 @Composable
-private fun Numero(valor: String, texto: String, color: Color, modifier: Modifier) {
-    TarjetaSuave(modifier) {
+private fun Numero(valor: String, texto: String, color: Color, modifier: Modifier, alPulsar: (() -> Unit)? = null) {
+    TarjetaSuave(modifier, alPulsar = alPulsar) {
         Text(valor, style = MaterialTheme.typography.headlineMedium, color = color)
         Text(texto, style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.TextoSecundario)
     }

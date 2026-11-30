@@ -72,6 +72,7 @@ fun RecepcionPantalla(
     alAbrirPacientes: () -> Unit = {},
     avisos: ResumenAvisosViewModel? = null,
     alAbrirAvisos: () -> Unit = {},
+    alAbrirCanjes: (() -> Unit)? = null,
 ) {
     val resumenAvisos by avisos.resumenOVacio.collectAsStateWithLifecycle()
     val notificaciones by avisos.notificacionesOVacio.collectAsStateWithLifecycle()
@@ -94,6 +95,11 @@ fun RecepcionPantalla(
                         Text("Agendar cita", fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(onClick = alAbrirPacientes, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Pacientes") }
+                }
+            }
+            if (alAbrirCanjes != null) {
+                item {
+                    OutlinedButton(onClick = alAbrirCanjes, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Canjes de puntos y premios") }
                 }
             }
             item {

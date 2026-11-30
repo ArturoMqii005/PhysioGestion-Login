@@ -50,6 +50,7 @@ fun Route.rutasAutenticacion(autenticacion: AutenticacionServicio) {
                 if (sesion == null) {
                     call.respond(HttpStatusCode.Unauthorized, ErrorRespuesta("Usuario o contraseña incorrectos."))
                 } else {
+                    call.attributes.put(com.terapid.physiogestion.plugins.CuentaDeLaBitacora, sesion.usuario)
                     call.respond(sesion) // LoginRespuesta -> JSON
                 }
             }

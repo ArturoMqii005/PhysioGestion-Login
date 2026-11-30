@@ -45,8 +45,11 @@ fun PerfilPantalla(
     alRegresar: () -> Unit,
     alCerrarSesion: () -> Unit,
     alCambiarContrasena: () -> Unit = {},
+    alAbrirAcompanantes: (() -> Unit)? = null,
+    exportar: com.terapid.physiogestion.viewmodel.ExportarHistorialViewModel? = null,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val exportacion = exportar?.estado?.collectAsStateWithLifecycle()?.value
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -63,6 +66,34 @@ fun PerfilPantalla(
                     "Racha actual: ${estado.racha} " + if (estado.racha == 1) "día seguido" else "días seguidos",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+
+            if (alAbrirAcompanantes != null || exportar != null) {
+                Seccion("Mi información") {
+                    if (alAbrirAcompanantes != null) {
+                        Text("Acompañantes")
+                        Text(
+                            "Un familiar o cuidador puede ver tus citas y si hiciste tu rutina.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = alAbrirAcompanantes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis acompañantes") }
+                    }
+                    if (exportar != null) {
+                        Text("Mi historial completo")
+                        Text(
+                            "Tus sesiones, dolor, citas y canjes en un archivo que abre Excel o Google Sheets.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(
+                            onClick = exportar::exportar,
+                            enabled = exportacion?.exportando != true,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(if (exportacion?.exportando == true) "Preparando archivo…" else "Descargar mi historial") }
+                        exportacion?.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.Lila) }
+                    }
+                }
             }
 
             Seccion("Recordatorios") {

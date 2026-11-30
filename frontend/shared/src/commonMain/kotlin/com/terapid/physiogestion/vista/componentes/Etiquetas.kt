@@ -15,6 +15,7 @@ val Rol.etiqueta: String
         Rol.FISIOTERAPEUTA -> "Fisioterapeuta"
         Rol.RECEPCIONISTA -> "Recepción"
         Rol.PACIENTE -> "Paciente"
+        Rol.ACOMPANANTE -> "Acompañante"
     }
 
 val Rol.color: Color
@@ -23,6 +24,7 @@ val Rol.color: Color
         Rol.FISIOTERAPEUTA -> ColoresPhysio.Lila
         Rol.RECEPCIONISTA -> ColoresPhysio.Pendiente
         Rol.PACIENTE -> ColoresPhysio.AzulClaro
+        Rol.ACOMPANANTE -> ColoresPhysio.Durazno
     }
 
 /** Estado de la cita con texto y color: nunca depende solo del color (RC-25). */
@@ -91,6 +93,10 @@ val TipoAviso.etiqueta: String
         TipoAviso.SEGURIDAD -> "Seguridad"
         TipoAviso.ANUNCIO -> "Anuncio"
         TipoAviso.PACIENTES_INACTIVOS -> "Sin actividad"
+        TipoAviso.CANJE_SOLICITADO -> "Canje por autorizar"
+        TipoAviso.CANJE_RESUELTO -> "Canje"
+        TipoAviso.MENSAJE -> "Mensaje"
+        TipoAviso.ACOMPANANTE -> "Acompañante"
         TipoAviso.OTRO -> "Aviso"
     }
 
@@ -107,5 +113,9 @@ val TipoAviso.color: Color
         TipoAviso.SEGURIDAD -> ColoresPhysio.Alerta
         TipoAviso.ANUNCIO -> ColoresPhysio.AzulClaro
         TipoAviso.PACIENTES_INACTIVOS -> ColoresPhysio.Pendiente
+        TipoAviso.CANJE_SOLICITADO -> ColoresPhysio.Durazno
+        TipoAviso.CANJE_RESUELTO -> ColoresPhysio.Exito
+        TipoAviso.MENSAJE -> ColoresPhysio.Lila
+        TipoAviso.ACOMPANANTE -> ColoresPhysio.Durazno
         TipoAviso.OTRO -> ColoresPhysio.TextoSecundario
     }
