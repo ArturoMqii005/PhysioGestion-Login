@@ -178,3 +178,15 @@ fun RutaReprogramarCita.aCita() = Cita(
     id = id, hora = hora, paciente = paciente, fisioterapeutaId = fisioterapeutaId, fisioterapeuta = fisioterapeuta,
     motivo = motivo, estado = EstadoCita.PENDIENTE, fecha = fecha, pacienteId = pacienteId.takeIf { it > 0 }, duracionMinutos = duracion,
 )
+
+/** Caja de recepción: cobros, corte del día y precios. */
+@Serializable
+data object RutaCaja
+
+/** Nuevo cobro; con [citaId] (> 0) se cobra esa cita de hoy. */
+@Serializable
+data class RutaNuevoCobro(val citaId: Int = 0)
+
+/** Pagos del paciente con sus recibos. */
+@Serializable
+data object RutaMisPagos

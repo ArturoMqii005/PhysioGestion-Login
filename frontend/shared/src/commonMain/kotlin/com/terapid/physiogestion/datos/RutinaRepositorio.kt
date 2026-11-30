@@ -56,4 +56,12 @@ class RutinaRepositorio(
     suspend fun puntosDelDia(claveDia: String): Int = almacenamiento.puntosDelDia(gestor.pacienteLocal(), claveDia)
 
     suspend fun puntosTotales(): Int = almacenamiento.puntosTotales(gestor.pacienteLocal())
+
+    /** Ejercicios que la cuenta abierta ya registró ese día (para bloquearlos y no repetirlos sin querer). */
+    suspend fun hechosDelDia(claveDia: String): Set<Int> =
+        almacenamiento.listarSesiones(gestor.pacienteLocal(), 50).filter { it.claveDia == claveDia }.flatMap { it.ejerciciosRealizados }.toSet()
+
+    /** La última copia de la rutina guardada en el teléfono (sin internet), o null. */
+    suspend fun rutinaGuardada(pacienteId: Int): com.terapid.physiogestion.modelo.Rutina? =
+        almacenamiento.leerRutina(pacienteId)?.let { runCatching { api.leerRutina(it.json) }.getOrNull() }
 }

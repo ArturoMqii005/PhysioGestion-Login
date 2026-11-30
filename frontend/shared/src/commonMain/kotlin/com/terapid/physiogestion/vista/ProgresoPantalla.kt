@@ -69,7 +69,13 @@ import androidx.compose.foundation.layout.widthIn
  * con una animación (la línea se traza, las barras crecen).
  */
 @Composable
-fun ProgresoPantalla(viewModel: ProgresoViewModel, alAbrirHistorial: () -> Unit, alAbrirEscaleras: () -> Unit) {
+fun ProgresoPantalla(
+    viewModel: ProgresoViewModel,
+    alAbrirHistorial: () -> Unit,
+    alAbrirEscaleras: () -> Unit,
+    /** Tu avance por día, semana, mes o año (necesita conexión). */
+    periodo: com.terapid.physiogestion.viewmodel.SeguimientoPeriodoViewModel? = null,
+) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.cargar() }
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
@@ -95,6 +101,7 @@ fun ProgresoPantalla(viewModel: ProgresoViewModel, alAbrirHistorial: () -> Unit,
             item { TarjetaDolor(e.dolor, e.textoDolor, e.umbralDolor) }
             item { TarjetaRitmo(e.ritmo, e.mejoraRitmo, alAbrirEscaleras) }
             item { TarjetaConstancia(e.calendario, e.diasConSesion, e.diasTranscurridos) }
+            if (periodo != null && !e.sinConexion) completo { com.terapid.physiogestion.vista.TarjetaSeguimientoPeriodo(periodo, "Tu avance por día, semana, mes o año") }
             completo { BotonPildora("Ver mi historial completo", alAbrirHistorial, Modifier.widthIn(max = 420.dp).fillMaxWidth(), icono = Iconos.Reloj) }
         }
     }

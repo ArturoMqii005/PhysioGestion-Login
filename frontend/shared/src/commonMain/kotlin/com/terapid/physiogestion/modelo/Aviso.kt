@@ -34,6 +34,8 @@ enum class TipoAviso {
     MENSAJE,
     /** Alguien aceptó o perdió el acceso de acompañante. */
     ACOMPANANTE,
+    /** Recepción registró o canceló un pago (al paciente). */
+    PAGO,
     /** Un tipo que agregó el servidor después de esta versión de la app. */
     OTRO,
 }
@@ -52,9 +54,14 @@ data class Aviso(
     val pacienteId: Int? = null,
     val sesionId: Int? = null,
     val citaId: Int? = null,
+    /** 0 normal, 1 urgente, 2 muy urgente (dolor de 9 o 10: suena como alarma). */
+    val prioridad: Int = 0,
 ) {
     /** true si es de los que no pueden esperar (se notifican en el canal urgente). */
-    val urgente: Boolean get() = tipo == TipoAviso.DOLOR_ALTO || tipo == TipoAviso.SEGURIDAD
+    val urgente: Boolean get() = prioridad > 0 || tipo == TipoAviso.DOLOR_ALTO || tipo == TipoAviso.SEGURIDAD
+
+    /** Dolor de 9 o 10: aparece encima de todo y suena como alarma. */
+    val muyUrgente: Boolean get() = prioridad >= 2
 }
 
 /** POST /api/v1/dispositivos: el token de Firebase de este teléfono. */

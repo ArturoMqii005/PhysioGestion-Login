@@ -482,9 +482,35 @@ data class BitacoraUiState(
     val cargando: Boolean = true,
     val error: String? = null,
     val entradas: List<EntradaBitacora> = emptyList(),
-    val soloFallidas: Boolean = false,
+    /** null = todo; «PROBLEMAS» = lo que no se completó; o una categoría (CITAS, PAGOS…). */
+    val filtro: String? = null,
+    val busqueda: String = "",
+    /** Entradas con el detalle técnico abierto. */
+    val abiertas: Set<Long> = emptySet(),
 ) {
-    val visibles: List<EntradaBitacora> get() = if (soloFallidas) entradas.filter { it.estado >= 400 } else entradas
+    val soloFallidas: Boolean get() = filtro == FILTRO_PROBLEMAS
+
+    val visibles: List<EntradaBitacora>
+        get() {
+            val q = sinAcentos(busqueda)
+            return entradas.filter { e ->
+                val pasaFiltro = when (filtro) {
+                    null -> true
+                    FILTRO_PROBLEMAS -> e.estado >= 400
+                    else -> e.categoria == filtro
+                }
+                pasaFiltro && (q.isEmpty() || q.split(' ').filter { it.isNotBlank() }.all { palabra ->
+                    sinAcentos("${e.descripcion.orEmpty()} ${e.nombre.orEmpty()} ${e.usuario.orEmpty()}").contains(palabra)
+                })
+            }
+        }
+
+    /** Cuántas no se completaron (para el chip «Con problemas»). */
+    val problemas: Int get() = entradas.count { it.estado >= 400 }
+
+    companion object {
+        const val FILTRO_PROBLEMAS = "PROBLEMAS"
+    }
 }
 
 class BitacoraViewModel(private val extras: ExtrasRepositorio) : ViewModel() {
@@ -503,8 +529,19 @@ class BitacoraViewModel(private val extras: ExtrasRepositorio) : ViewModel() {
         }
     }
 
-    fun alternarFallidas() = _estado.update { it.copy(soloFallidas = !it.soloFallidas) }
+    fun filtrar(filtro: String?) = _estado.update { it.copy(filtro = filtro) }
+
+    fun buscar(texto: String) = _estado.update { it.copy(busqueda = texto.take(40)) }
+
+    fun alternarDetalle(id: Long) = _estado.update { it.copy(abiertas = if (id in it.abiertas) it.abiertas - id else it.abiertas + id) }
+
+    fun alternarFallidas() = filtrar(if (_estado.value.soloFallidas) null else BitacoraUiState.FILTRO_PROBLEMAS)
 }
+
+/** «Rosa María» -> «rosa maria»: para buscar sin importar acentos ni mayúsculas. */
+fun sinAcentos(texto: String): String = texto.lowercase()
+    .replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u').replace('ü', 'u').replace('ñ', 'n')
+    .replace(Regex("\\s+"), " ").trim()
 
 // =========================================================================== SEGUIMIENTO EN LA FICHA (personal)
 

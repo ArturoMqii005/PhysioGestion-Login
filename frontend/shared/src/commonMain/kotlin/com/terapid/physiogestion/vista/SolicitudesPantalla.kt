@@ -1,5 +1,6 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.FilaDesplazable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -208,7 +209,7 @@ private fun ContenidoAprobar(
     Text("${a.solicitud.paciente}: «${a.solicitud.mensaje}»", color = ColoresPhysio.TextoSecundario, fontSize = 14.sp)
 
     Text("Día", fontWeight = FontWeight.SemiBold, color = ColoresPhysio.Texto)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FilaDesplazable {
         a.dias.forEach { d -> ChipOpcion(ReglasAgenda.etiquetaDia(d, hoy), d == a.fecha, { viewModel.elegirFecha(d) }) }
     }
 

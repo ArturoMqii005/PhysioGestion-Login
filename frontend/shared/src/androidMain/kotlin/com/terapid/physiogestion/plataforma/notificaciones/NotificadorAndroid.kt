@@ -50,6 +50,8 @@ class NotificadorAndroid(private val context: Context) : Notificador {
 
     companion object {
         const val CANAL_URGENTE = "avisos_urgentes"
+        /** Dolor de 9 o 10: suena con el sonido de alarma y vibra fuerte, aunque el teléfono esté en «No molestar» si se permite. */
+        const val CANAL_MUY_URGENTE = "avisos_muy_urgentes"
         const val CANAL_AVISOS = "avisos_clinica"
         const val CANAL_RECORDATORIOS = "recordatorios"
         const val CANAL_AGENDA = "agenda"
@@ -91,6 +93,21 @@ class NotificadorAndroid(private val context: Context) : Notificador {
     /** Se llama una vez al arrancar la app. En Android 7 (sin canales) no hace nada. */
     fun crearCanales() {
         listOf(
+            NotificationChannelCompat.Builder(CANAL_MUY_URGENTE, NotificationManagerCompat.IMPORTANCE_HIGH)
+                .setName("Dolor muy alto de un paciente")
+                .setDescription("Un paciente tuyo registró dolor de 9 o 10. Suena como alarma.")
+                .setSound(
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                .setVibrationEnabled(true)
+                .setVibrationPattern(longArrayOf(0, 600, 300, 600, 300, 900))
+                .setLightsEnabled(true)
+                .setLightColor(0xFFE5484D.toInt())
+                .build(),
             NotificationChannelCompat.Builder(CANAL_URGENTE, NotificationManagerCompat.IMPORTANCE_HIGH)
                 .setName("Avisos urgentes")
                 .setDescription("Un paciente terminó su sesión con dolor alto.")
@@ -126,7 +143,12 @@ class NotificadorAndroid(private val context: Context) : Notificador {
         if (avisos.isEmpty()) return
         val sueltos = if (avisos.size > MAXIMO_SUELTOS) avisos.takeLast(MAXIMO_SUELTOS - 1) else avisos
         sueltos.forEach { a ->
-            mostrar(BASE_AVISOS + a.id, if (a.urgente) CANAL_URGENTE else CANAL_AVISOS, a.titulo, a.mensaje, urgente = a.urgente)
+            val canal = when {
+                a.muyUrgente -> CANAL_MUY_URGENTE
+                a.urgente -> CANAL_URGENTE
+                else -> CANAL_AVISOS
+            }
+            mostrar(BASE_AVISOS + a.id, canal, a.titulo, a.mensaje, urgente = a.urgente, alarma = a.muyUrgente)
         }
         if (avisos.size > MAXIMO_SUELTOS) {
             val resto = avisos.size - sueltos.size
@@ -145,6 +167,18 @@ class NotificadorAndroid(private val context: Context) : Notificador {
         }
     }
 
+    /** Aviso de dolor alto sin el detalle (se ve al abrir la app). */
+    fun dolorSinDetalle(id: Int, muyUrgente: Boolean) {
+        mostrar(
+            BASE_AVISOS + id,
+            if (muyUrgente) CANAL_MUY_URGENTE else CANAL_URGENTE,
+            if (muyUrgente) "MUY URGENTE: un paciente tiene dolor de 9 o 10" else "Un paciente reportó dolor alto",
+            "Abre PhysioGestion para ver quién es y qué registró.",
+            urgente = true,
+            alarma = muyUrgente,
+        )
+    }
+
     override fun mostrarPendientes(cantidad: Int) {
         val (titulo, texto) = ReglasAvisos.textoPendientes(cantidad)
         mostrar(ID_PENDIENTES, CANAL_RECORDATORIOS, titulo, texto)
@@ -152,7 +186,7 @@ class NotificadorAndroid(private val context: Context) : Notificador {
 
     /** Muestra una notificación que abre la app al tocarla. Sin permiso no hace nada. */
     @SuppressLint("MissingPermission") // se revisa con areNotificationsEnabled y se atrapa SecurityException
-    fun mostrar(id: Int, canal: String, titulo: String, texto: String, urgente: Boolean = false) {
+    fun mostrar(id: Int, canal: String, titulo: String, texto: String, urgente: Boolean = false, alarma: Boolean = false) {
         if (!permitidas()) return
         val abrir = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             // Si la app ya estaba abierta, la trae al frente en lugar de abrir otra copia.
@@ -165,8 +199,9 @@ class NotificadorAndroid(private val context: Context) : Notificador {
             .setContentTitle(titulo)
             .setContentText(texto)
             .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
-            .setPriority(if (urgente) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-            .setCategory(if (urgente) NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (alarma) NotificationCompat.PRIORITY_MAX else if (urgente) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(if (alarma) NotificationCompat.CATEGORY_ALARM else if (urgente) NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_REMINDER)
+            .setColorized(alarma)
             .setAutoCancel(true)
             .setContentIntent(alTocar)
             .build()

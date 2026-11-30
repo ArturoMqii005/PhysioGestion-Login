@@ -1,5 +1,7 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.NavegacionPaginas
+import com.terapid.physiogestion.vista.componentes.CarruselHorizontal
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.terapid.physiogestion.dependencias.Dependencias
@@ -339,7 +341,7 @@ private fun Portada(
                     }
                 }
             }
-            PuntosCarrusel(pager, Modifier.padding(top = 18.dp))
+            NavegacionPaginas(pager, Modifier.padding(top = 18.dp))
         }
     }
 }
@@ -476,7 +478,7 @@ private fun EstanteEjercicios(
                 }
             }
         } else {
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CarruselHorizontal(contentPadding = PaddingValues(horizontal = 20.dp)) {
                 itemsIndexed(orden, key = { _, e -> e.value.id }) { _, (i, e) -> tarjeta(i, e, Modifier.animateItem(), 262.dp) }
             }
         }

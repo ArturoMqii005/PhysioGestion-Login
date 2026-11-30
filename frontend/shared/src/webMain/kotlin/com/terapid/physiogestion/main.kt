@@ -15,6 +15,8 @@ import androidx.compose.ui.window.ComposeViewport
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     quitarAvisoDeCarga()
+    // En la web los avisos salen como notificaciones del navegador (y el dolor muy alto suena).
+    com.terapid.physiogestion.dependencias.Dependencias.notificador = com.terapid.physiogestion.plataforma.NotificadorWeb
     ComposeViewport {
         App()
     }

@@ -1,5 +1,6 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.FilaDesplazable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -119,7 +120,7 @@ fun AgendarCitaPantalla(viewModel: AgendarCitaViewModel, alRegresar: () -> Unit,
                 }
             }
             Text("Día", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilaDesplazable {
                 e.dias.forEach { d ->
                     FilterChip(selected = e.fecha == d, onClick = { viewModel.elegirFecha(d) }, label = { Text(ReglasAgenda.etiquetaDia(d, e.hoy)) }, modifier = Modifier.heightIn(min = 48.dp))
                 }
@@ -157,29 +158,38 @@ fun AgendarCitaPantalla(viewModel: AgendarCitaViewModel, alRegresar: () -> Unit,
 // =========================================================================== PACIENTES (PAC-02)
 
 @Composable
-fun PacientesPantalla(viewModel: PacientesViewModel, hoy: String, alRegresar: () -> Unit, alAbrir: (Int) -> Unit) {
+fun PacientesPantalla(
+    viewModel: PacientesViewModel,
+    hoy: String,
+    alRegresar: () -> Unit,
+    alAbrir: (Int) -> Unit,
+    /** Id del fisioterapeuta que mira la lista (para marcar a quien no lleva él). */
+    fisioterapeutaId: Int? = null,
+) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
+    // Cada vez que se abre, la lista se actualiza (por si recepción cambió una asignación).
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.cargar() }
     // En el teléfono, una columna; en pantalla ancha, las fichas en varias columnas.
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         ListaAdaptable(Modifier.fillMaxSize().safeDrawingPadding()) {
             completo { EncabezadoSecundario("Pacientes", alRegresar, "${e.pacientes.size} en total. Toca uno para ver su ficha.") }
             completo {
                 Box(Modifier.widthIn(max = 560.dp)) {
-                    CampoTexto(e.filtro, viewModel::cambiarFiltro, "Buscar por nombre", mayusculas = KeyboardCapitalization.Words, accion = ImeAction.Done)
+                    CampoTexto(e.filtro, viewModel::cambiarFiltro, "Buscar por nombre (con o sin acentos)", mayusculas = KeyboardCapitalization.Words, accion = ImeAction.Done)
                 }
             }
             when {
                 e.cargando -> completo { Cargando("Cargando pacientes…") }
                 e.error != null -> completo { ErrorConReintento(e.error ?: "", viewModel::cargar) }
                 e.visibles.isEmpty() -> completo { Text("No hay pacientes que coincidan.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                else -> items(e.visibles, key = { it.pacienteId }) { FilaPaciente(it, hoy) { alAbrir(it.pacienteId) } }
+                else -> items(e.visibles, key = { it.pacienteId }) { FilaPaciente(it, hoy, fisioterapeutaId) { alAbrir(it.pacienteId) } }
             }
         }
     }
 }
 
 @Composable
-private fun FilaPaciente(p: PacienteResumen, hoy: String, alPulsar: () -> Unit) {
+private fun FilaPaciente(p: PacienteResumen, hoy: String, fisioterapeutaId: Int?, alPulsar: () -> Unit) {
     TarjetaPhysio(modifier = Modifier.clickable(role = Role.Button, onClick = alPulsar)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -189,6 +199,8 @@ private fun FilaPaciente(p: PacienteResumen, hoy: String, alPulsar: () -> Unit) 
             p.semaforo?.let { Etiqueta(it.etiqueta, it.color) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // El fisioterapeuta también ve a quien tiene cita con él aunque lo lleve otro.
+            if (fisioterapeutaId != null && p.fisioterapeutaId != fisioterapeutaId) Etiqueta("Tiene cita contigo", ColoresPhysio.Lila)
             if (!p.tieneCuenta) Etiqueta("Sin cuenta", ColoresPhysio.Pendiente)
             if (!p.tieneRutina) Etiqueta("Sin rutina", ColoresPhysio.Alerta)
             p.cumplimientoPromedio?.let { Etiqueta("Cumplimiento $it %", ColoresPhysio.AzulClaro) }
@@ -209,6 +221,8 @@ fun FichaPacientePantalla(
     alEditarRutina: () -> Unit,
     seguimiento: com.terapid.physiogestion.viewmodel.SeguimientoFichaViewModel? = null,
     alAbrirMensajes: (nombre: String) -> Unit = {},
+    /** Avance por día, semana, mes o año (fisioterapeuta y administración). */
+    periodo: com.terapid.physiogestion.viewmodel.SeguimientoPeriodoViewModel? = null,
 ) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     val ficha = e.ficha
@@ -292,6 +306,7 @@ fun FichaPacientePantalla(
                         )
                     }
                 }
+                if (periodo != null) TarjetaSeguimientoPeriodo(periodo, "Avance por día, semana, mes o año")
                 // Mensajes, dolor fuera de sesión, puntos, exportar y contraseña temporal (v1.7).
                 if (seguimiento != null) SeccionSeguimiento(seguimiento, r.nombre) { alAbrirMensajes(r.nombre) }
                 })

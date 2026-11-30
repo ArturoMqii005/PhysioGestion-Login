@@ -177,8 +177,19 @@ data class PacientesUiState(
     val pacientes: List<PacienteResumen> = emptyList(),
     val filtro: String = "",
 ) {
+    /**
+     * Búsqueda sin importar acentos ni mayúsculas, con las palabras en cualquier orden:
+     * «lucia soto», «Lucía» y «hernandez» encuentran a «Lucía Hernández Soto».
+     */
     val visibles: List<PacienteResumen>
-        get() = if (filtro.isBlank()) pacientes else pacientes.filter { it.nombre.contains(filtro.trim(), ignoreCase = true) }
+        get() {
+            val palabras = sinAcentos(filtro).split(' ').filter { it.isNotBlank() }
+            if (palabras.isEmpty()) return pacientes
+            return pacientes.filter { p ->
+                val donde = sinAcentos("${p.nombre} ${p.correo.orEmpty()} ${p.fisioterapeuta.orEmpty()}")
+                palabras.all { donde.contains(it) }
+            }
+        }
 }
 
 class PacientesViewModel(private val clinica: ClinicaRepositorio) : ViewModel() {
@@ -190,7 +201,7 @@ class PacientesViewModel(private val clinica: ClinicaRepositorio) : ViewModel() 
     }
 
     fun cargar() {
-        _estado.update { it.copy(cargando = true, error = null) }
+        _estado.update { it.copy(cargando = it.pacientes.isEmpty(), error = null) }
         viewModelScope.launch {
             try {
                 val lista = clinica.pacientes()

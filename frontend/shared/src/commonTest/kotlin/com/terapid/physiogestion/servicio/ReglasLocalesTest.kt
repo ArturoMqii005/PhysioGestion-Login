@@ -51,4 +51,17 @@ class ReglasLocalesTest {
         assertEquals("Hiciste 90 % de tus ejercicios y, en promedio, tu dolor bajó de 5.7 a 3.7 al entrenar. ¡Sigue así!", r.texto)
         assertTrue(ReglasLocales.resumenSemanal(emptyList(), "2026-11-04").texto.startsWith("Esta semana no registraste"))
     }
+
+    @Test
+    fun `aviso de ejercicios que faltan hoy dice cuales por nombre`() {
+        assertNull(ReglasLocales.rutinaPendiente(emptyList(), 4))
+        assertNull(ReglasLocales.rutinaPendiente(listOf("Puente"), 0))
+        val todos = ReglasLocales.rutinaPendiente(listOf("Sentadilla", "Puente"), 2)!!
+        assertEquals("Tu rutina de hoy te espera", todos.titulo)
+        assertTrue("«Sentadilla»" in todos.texto)
+        assertEquals("Te falta 1 ejercicio de hoy", ReglasLocales.rutinaPendiente(listOf("Puente"), 3)!!.titulo)
+        val dos = ReglasLocales.rutinaPendiente(listOf("Puente", "Plancha"), 4)!!
+        assertEquals("Te faltan 2 ejercicios de hoy", dos.titulo)
+        assertTrue("Ya llevas 2 de 4" in dos.texto, dos.texto)
+    }
 }

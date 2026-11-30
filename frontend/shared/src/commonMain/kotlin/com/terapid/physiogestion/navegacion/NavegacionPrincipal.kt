@@ -1,5 +1,12 @@
 package com.terapid.physiogestion.navegacion
 
+import com.terapid.physiogestion.viewmodel.SeguimientoPeriodoViewModel
+import com.terapid.physiogestion.vista.MisPagosPantalla
+import com.terapid.physiogestion.vista.NuevoCobroPantalla
+import com.terapid.physiogestion.vista.CajaPantalla
+import com.terapid.physiogestion.viewmodel.MisPagosViewModel
+import com.terapid.physiogestion.viewmodel.NuevoCobroViewModel
+import com.terapid.physiogestion.viewmodel.CajaViewModel
 import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -327,7 +334,39 @@ fun NavegacionPrincipal() {
                 avisos = resumenAvisos(),
                 alAbrirAvisos = { irA(RutaAvisos) },
                 alAbrirCanjes = if (esPestana(RutaCanjes)) null else ({ irA(RutaCanjes) }),
+                alCobrar = { citaId -> navegador.navigate(RutaNuevoCobro(citaId ?: 0)) },
+                alAbrirAnuncios = if (esPestana(RutaAnuncios)) null else ({ irA(RutaAnuncios) }),
             ) }
+        }
+        composable<RutaCaja> {
+            val usuario = sesion?.usuario ?: return@composable
+            val comoPestana = esPestana(RutaCaja)
+            val cajaVm = viewModel { CajaViewModel(Dependencias.caja, puedeEditarPrecios = usuario.rol == Rol.ADMINISTRADOR) }
+            // Al volver de un cobro, la caja se actualiza sola.
+            LaunchedEffect(Unit) { cajaVm.cargar() }
+            ConBarra(comoPestana) {
+                CajaPantalla(
+                    viewModel = cajaVm,
+                    alCobrar = { citaId -> navegador.navigate(RutaNuevoCobro(citaId ?: 0)) },
+                    alRegresar = if (comoPestana) null else ({ navegador.popBackStack() }),
+                )
+            }
+        }
+        composable<RutaNuevoCobro> { entrada ->
+            val ruta = entrada.toRoute<RutaNuevoCobro>()
+            Centrado(1180.dp) {
+                NuevoCobroPantalla(
+                    viewModel = viewModel { NuevoCobroViewModel(Dependencias.caja, Dependencias.clinica, ruta.citaId.takeIf { it > 0 }) },
+                    alRegresar = { navegador.popBackStack() },
+                    alOtroCobro = {
+                        navegador.popBackStack()
+                        navegador.navigate(RutaNuevoCobro())
+                    },
+                )
+            }
+        }
+        composable<RutaMisPagos> {
+            Centrado(1180.dp) { MisPagosPantalla(viewModel { MisPagosViewModel(Dependencias.caja) }, alRegresar = { navegador.popBackStack() }) }
         }
 
         // ---------------- Versión 1.7: canjes, bitácora y acompañante ----------------
@@ -458,6 +497,7 @@ fun NavegacionPrincipal() {
                 hoy = claveDelDia(ahoraEnMilisegundos()),
                 alRegresar = { navegador.popBackStack() },
                 alAbrir = { id -> navegador.navigate(RutaFichaPaciente(id)) },
+                fisioterapeutaId = sesion?.usuario?.takeIf { it.rol == Rol.FISIOTERAPEUTA }?.id,
             ) }
         }
         composable<RutaFichaPaciente> { entrada ->
@@ -475,6 +515,9 @@ fun NavegacionPrincipal() {
                     SeguimientoFichaViewModel(ruta.pacienteId, Dependencias.extras, puedeRestablecer = usuario.rol != Rol.FISIOTERAPEUTA)
                 },
                 alAbrirMensajes = { nombre -> navegador.navigate(RutaMensajes(ruta.pacienteId, nombre)) },
+                periodo = if (usuario.rol == Rol.RECEPCIONISTA) null else viewModel(entrada, key = "periodo") {
+                    SeguimientoPeriodoViewModel(Dependencias.caja, ruta.pacienteId)
+                },
             )
         }
         composable<RutaEditarRutina> { entrada ->
@@ -547,6 +590,7 @@ fun NavegacionPrincipal() {
                     },
                     alAbrirHistorial = { navegador.navigate(RutaHistorial) },
                     alAbrirEscaleras = { navegador.navigate(RutaEscaleras) },
+                    periodo = viewModel(key = "periodo") { SeguimientoPeriodoViewModel(Dependencias.caja, null) },
                 )
             }
         }
@@ -568,18 +612,24 @@ fun NavegacionPrincipal() {
             val ruta = entrada.toRoute<RutaEjercicio>()
             // Se comparte el ViewModel de la rutina para marcar el ejercicio al terminar.
             val rutinaVm = rutinaViewModelCompartido(navegador, usuario)
+            val ejercicioVm = viewModel {
+                EjercicioViewModel(
+                    idEjercicio = ruta.idEjercicio,
+                    pacienteId = usuario.pacienteId ?: 0,
+                    rutinas = Dependencias.rutinas,
+                    repositorio = Dependencias.sensores,
+                    sensor = Dependencias.nuevoSensorMovimiento(),
+                    permisos = Dependencias.permisos,
+                )
+            }
             Centrado(960.dp) { EjercicioPantalla(
-                viewModel = viewModel {
-                    EjercicioViewModel(
-                        idEjercicio = ruta.idEjercicio,
-                        pacienteId = usuario.pacienteId ?: 0,
-                        rutinas = Dependencias.rutinas,
-                        repositorio = Dependencias.sensores,
-                        sensor = Dependencias.nuevoSensorMovimiento(),
-                        permisos = Dependencias.permisos,
-                    )
+                viewModel = ejercicioVm,
+                alRegresar = {
+                    // Si sale a medias, la rutina lo recuerda y le avisa antes de empezar otro.
+                    val e = ejercicioVm.estado.value
+                    rutinaVm?.ejercicioAMedias(ruta.idEjercicio, e.repeticiones, e.objetivo)
+                    navegador.popBackStack()
                 },
-                alRegresar = { navegador.popBackStack() },
                 alTerminar = { completado ->
                     rutinaVm?.medicionRegistrada(ruta.idEjercicio, completado)
                     navegador.popBackStack()
@@ -642,6 +692,7 @@ fun NavegacionPrincipal() {
                 alCambiarContrasena = { navegador.navigate(RutaCambiarContrasena(obligatorio = false)) },
                 alAbrirAcompanantes = { navegador.navigate(RutaAcompanantes) },
                 exportar = viewModel { ExportarHistorialViewModel(Dependencias.extras, usuario.nombre) },
+                alAbrirPagos = { navegador.navigate(RutaMisPagos) },
             ) }
         }
     }
@@ -696,21 +747,25 @@ private fun pestanasDe(rol: Rol?): List<PestanaRuta> = when (rol) {
         PestanaRuta("Pacientes", Iconos.Pacientes, RutaPacientes),
         PestanaRuta("Avisos", Iconos.Campana, RutaAvisos),
     )
+    // A recepción le pagan: la caja va junto a la agenda. Anuncios y canjes se abren
+    // desde los atajos de la agenda en el teléfono (y como pestaña en la computadora).
     Rol.RECEPCIONISTA -> listOf(
         PestanaRuta("Agenda", Iconos.Agenda, RutaRecepcion),
+        PestanaRuta("Caja", Iconos.Dinero, RutaCaja),
         PestanaRuta("Pacientes", Iconos.Pacientes, RutaPacientes),
         PestanaRuta("Solicitudes", Iconos.Solicitudes, RutaSolicitudes),
-        PestanaRuta("Anuncios", Iconos.Anuncios, RutaAnuncios),
         PestanaRuta("Avisos", Iconos.Campana, RutaAvisos),
+        PestanaRuta("Anuncios", Iconos.Anuncios, RutaAnuncios, soloRiel = true),
         PestanaRuta("Canjes", Iconos.Regalo, RutaCanjes, soloRiel = true),
     )
     // Administración ve todo lo de recepción más las cuentas; sus avisos se abren desde el encabezado.
     Rol.ADMINISTRADOR -> listOf(
         PestanaRuta("Usuarios", Iconos.Usuarios, RutaAdministrador),
         PestanaRuta("Agenda", Iconos.Agenda, RutaRecepcion),
+        PestanaRuta("Caja", Iconos.Dinero, RutaCaja),
         PestanaRuta("Pacientes", Iconos.Pacientes, RutaPacientes),
         PestanaRuta("Solicitudes", Iconos.Solicitudes, RutaSolicitudes),
-        PestanaRuta("Anuncios", Iconos.Anuncios, RutaAnuncios),
+        PestanaRuta("Anuncios", Iconos.Anuncios, RutaAnuncios, soloRiel = true),
         PestanaRuta("Canjes", Iconos.Regalo, RutaCanjes, soloRiel = true),
         PestanaRuta("Bitácora", Iconos.Lista, RutaBitacora, soloRiel = true),
     )
