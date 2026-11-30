@@ -189,6 +189,8 @@ fun FichaPacientePantalla(
     puedeEditarRutina: Boolean,
     alRegresar: () -> Unit,
     alEditarRutina: () -> Unit,
+    seguimiento: com.terapid.physiogestion.viewmodel.SeguimientoFichaViewModel? = null,
+    alAbrirMensajes: (nombre: String) -> Unit = {},
 ) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
     val ficha = e.ficha
@@ -269,6 +271,8 @@ fun FichaPacientePantalla(
                         )
                     }
                 }
+                // Mensajes, dolor fuera de sesión, puntos, exportar y contraseña temporal (v1.7).
+                if (seguimiento != null) SeccionSeguimiento(seguimiento, r.nombre) { alAbrirMensajes(r.nombre) }
             }
         }
     }

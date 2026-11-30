@@ -6,6 +6,7 @@ import com.terapid.physiogestion.datos.RevisorSegundoPlano
 import com.terapid.physiogestion.datos.ClinicaRepositorio
 import com.terapid.physiogestion.datos.CuentaRepositorio
 import com.terapid.physiogestion.datos.EscalerasRepositorio
+import com.terapid.physiogestion.datos.ExtrasRepositorio
 import com.terapid.physiogestion.datos.GestorSesion
 import com.terapid.physiogestion.datos.PreferenciasRepositorio
 import com.terapid.physiogestion.datos.RutinaRepositorio
@@ -24,6 +25,7 @@ import com.terapid.physiogestion.datos.remoto.ConfiguracionApi
 import com.terapid.physiogestion.datos.remoto.CuentaApi
 import com.terapid.physiogestion.datos.remoto.EjercicioApi
 import com.terapid.physiogestion.datos.remoto.EscalerasApi
+import com.terapid.physiogestion.datos.remoto.ExtrasApi
 import com.terapid.physiogestion.datos.remoto.RutinaApi
 import com.terapid.physiogestion.datos.remoto.SesionApi
 import com.terapid.physiogestion.datos.remoto.crearClienteHttp
@@ -79,6 +81,9 @@ object Dependencias {
     val clinica: ClinicaRepositorio by lazy { ClinicaRepositorio(ClinicaApi(clienteHttp), gestorSesion) }
 
     val cuentas: CuentaRepositorio by lazy { CuentaRepositorio(CuentaApi(clienteHttp), gestorSesion) }
+
+    /** Recompensas, mensajes, dolor, historial, acompañante, bitácora y recuperación en recepción (v1.7). */
+    val extras: ExtrasRepositorio by lazy { ExtrasRepositorio(ExtrasApi(clienteHttp), gestorSesion) }
 
     val rutinas: RutinaRepositorio by lazy {
         RutinaRepositorio(RutinaApi(clienteHttp, json), almacenamiento, gestorSesion)

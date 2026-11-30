@@ -13,6 +13,13 @@ import io.ktor.server.plugins.origin
 import io.ktor.server.request.header
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
+import io.ktor.util.AttributeKey
+
+/**
+ * Cuenta que entró en una ruta sin token (el inicio de sesión): la ruta la deja aquí
+ * para que la bitácora diga quién entró y no «sin sesión».
+ */
+val CuentaDeLaBitacora = AttributeKey<UsuarioPublico>("cuentaDeLaBitacora")
 
 class ConfigBitacora {
     lateinit var servicio: BitacoraServicio
@@ -28,7 +35,7 @@ val PluginBitacora = createApplicationPlugin("Bitacora", ::ConfigBitacora) {
         if (!ruta.startsWith("/api/")) return@on
         val origen = call.request.header("X-Forwarded-For")?.substringBefore(',')?.trim() ?: call.request.origin.remoteHost
         servicio.registrar(
-            usuario = call.principal<UsuarioPublico>(),
+            usuario = call.principal<UsuarioPublico>() ?: call.attributes.getOrNull(CuentaDeLaBitacora),
             metodo = metodo.value,
             ruta = ruta,
             estado = call.response.status()?.value ?: 0,

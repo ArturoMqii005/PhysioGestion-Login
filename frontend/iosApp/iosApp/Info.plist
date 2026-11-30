@@ -9,6 +9,11 @@
 	<string>PhysioGestion usa la cámara para verificar que realices bien tus ejercicios. Las imágenes no salen del teléfono.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>PhysioGestion usa los sensores de movimiento para contar tus repeticiones y tus pasos del día.</string>
+	<!-- El historial exportado (CSV) se ve en la app Archivos › En mi iPhone › PhysioGestion. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<!-- Etapa local: permite HTTP solo hacia la red local (backend Ktor en la Mac). -->
 	<key>NSAppTransportSecurity</key>
 	<dict>

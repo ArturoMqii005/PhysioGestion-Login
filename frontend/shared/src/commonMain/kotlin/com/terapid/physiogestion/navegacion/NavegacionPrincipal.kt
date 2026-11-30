@@ -104,6 +104,23 @@ import com.terapid.physiogestion.vista.LoginPantalla
 import com.terapid.physiogestion.vista.PerfilPantalla
 import com.terapid.physiogestion.vista.RecepcionPantalla
 import com.terapid.physiogestion.vista.RutinaPantalla
+import com.terapid.physiogestion.viewmodel.AcompanantesViewModel
+import com.terapid.physiogestion.viewmodel.BitacoraViewModel
+import com.terapid.physiogestion.viewmodel.CanjesViewModel
+import com.terapid.physiogestion.viewmodel.DolorViewModel
+import com.terapid.physiogestion.viewmodel.ExportarHistorialViewModel
+import com.terapid.physiogestion.viewmodel.HerramientasAdminViewModel
+import com.terapid.physiogestion.viewmodel.InicioAcompananteViewModel
+import com.terapid.physiogestion.viewmodel.MensajesViewModel
+import com.terapid.physiogestion.viewmodel.RecompensasViewModel
+import com.terapid.physiogestion.viewmodel.SeguimientoFichaViewModel
+import com.terapid.physiogestion.vista.AcompanantesPantalla
+import com.terapid.physiogestion.vista.BitacoraPantalla
+import com.terapid.physiogestion.vista.CanjesPantalla
+import com.terapid.physiogestion.vista.DolorPantalla
+import com.terapid.physiogestion.vista.InicioAcompanantePantalla
+import com.terapid.physiogestion.vista.MensajesPantalla
+import com.terapid.physiogestion.vista.RecompensasPantalla
 
 /**
  * Navegación principal de la app.
@@ -126,7 +143,10 @@ fun NavegacionPrincipal() {
     val sesionVm = viewModel { SesionViewModel(Dependencias.autenticacion) }
     val sesion by sesionVm.sesion.collectAsStateWithLifecycle()
 
-    LaunchedEffect(sesion) {
+    val entradaActual by navegador.currentBackStackEntryAsState()
+    // También se vuelve a revisar cuando el NavHost termina de armar su grafo: en la web, al
+    // recargar la página la sesión guardada ya está lista antes que el grafo y se quedaba en el login.
+    LaunchedEffect(sesion, entradaActual == null) {
         // Primero lo que falta (aviso de privacidad, contraseña temporal) y después la vista del rol.
         val destino: Any = sesion?.let(::rutaPara) ?: RutaLogin
         val actual = navegador.currentDestination ?: return@LaunchedEffect
@@ -164,9 +184,6 @@ fun NavegacionPrincipal() {
 
     // ---------------- Pestañas de cada rol y transiciones ----------------
     val rol = sesion?.usuario?.rol
-    val pestanas = pestanasDe(rol)
-    val entradaActual by navegador.currentBackStackEntryAsState()
-    val indicePestana = pestanas.indexOfFirst { p -> entradaActual?.destination?.hasRoute(p.ruta::class) == true }
     val resumen by Dependencias.avisos.resumen.collectAsStateWithLifecycle()
     val transiciones = remember(rol) {
         TransicionesNavegacion(
@@ -174,6 +191,15 @@ fun NavegacionPrincipal() {
             esRaiz = { e -> e.destination.hasRoute(RutaLogin::class) },
         )
     }
+
+    // En pantallas anchas (la web en una computadora, una tableta) las pestañas van en un menú
+    // lateral y el contenido se centra con un ancho cómodo de leer; en el teléfono, barra abajo.
+    BoxWithConstraints(Modifier.fillMaxSize().background(ColoresPhysio.Fondo)) {
+    val ancha = maxWidth >= ANCHO_PANTALLA_AMPLIA
+    // En el teléfono caben 5 pestañas; las demás (canjes, bitácora) se abren desde un botón.
+    val pestanas = pestanasDe(rol).filter { ancha || !it.soloRiel }
+    val indicePestana = pestanas.indexOfFirst { p -> entradaActual?.destination?.hasRoute(p.ruta::class) == true }
+    fun esPestana(ruta: Any) = pestanas.any { it.ruta == ruta }
     fun irAPestana(i: Int) {
         val raiz = rol?.let(::rutaInicialPara) ?: return
         val destino = pestanas[i].ruta
@@ -191,10 +217,6 @@ fun NavegacionPrincipal() {
 
     val pestanasVisibles = pestanas.map { Pestana(it.etiqueta, it.icono, if (it.ruta == RutaAvisos) resumen.sinLeer else 0) }
 
-    // En pantallas anchas (la web en una computadora, una tableta) las pestañas van en un menú
-    // lateral y el contenido se centra con un ancho cómodo de leer; en el teléfono, barra abajo.
-    BoxWithConstraints(Modifier.fillMaxSize().background(ColoresPhysio.Fondo)) {
-    val ancha = maxWidth >= ANCHO_PANTALLA_AMPLIA
     Row(Modifier.fillMaxSize()) {
     if (ancha && pestanasVisibles.isNotEmpty()) {
         RielPestanas(pestanasVisibles, indicePestana, ::irAPestana, Modifier.fillMaxHeight())
@@ -262,13 +284,17 @@ fun NavegacionPrincipal() {
         }
         composable<RutaAdministrador> {
             val usuario = sesion?.usuario ?: return@composable
+            val adminVm = viewModel { AdministradorViewModel(Dependencias.clinica, Dependencias.cuentas, usuario.id) }
             ConBarra { AdministradorPantalla(
                 usuario = usuario,
-                viewModel = viewModel { AdministradorViewModel(Dependencias.clinica, Dependencias.cuentas, usuario.id) },
+                viewModel = adminVm,
                 alCerrarSesion = sesionVm::cerrarSesion,
                 alCambiarContrasena = { navegador.navigate(RutaCambiarContrasena(obligatorio = false)) },
                 avisos = resumenAvisos(),
                 alAbrirAvisos = { irA(RutaAvisos) },
+                herramientas = viewModel { HerramientasAdminViewModel(Dependencias.extras, adminVm::cargar) },
+                alAbrirCanjes = { irA(RutaCanjes) },
+                alAbrirBitacora = { irA(RutaBitacora) },
             ) }
         }
         composable<RutaFisioterapeuta> {
@@ -296,7 +322,53 @@ fun NavegacionPrincipal() {
                 alAbrirPacientes = { irA(RutaPacientes) },
                 avisos = resumenAvisos(),
                 alAbrirAvisos = { irA(RutaAvisos) },
+                alAbrirCanjes = if (esPestana(RutaCanjes)) null else ({ irA(RutaCanjes) }),
             ) }
+        }
+
+        // ---------------- Versión 1.7: canjes, bitácora y acompañante ----------------
+
+        composable<RutaCanjes> {
+            val comoPestana = esPestana(RutaCanjes)
+            ConBarra(comoPestana) {
+                CanjesPantalla(viewModel { CanjesViewModel(Dependencias.extras) }, alRegresar = if (comoPestana) null else ({ navegador.popBackStack() }))
+            }
+        }
+        composable<RutaBitacora> {
+            val comoPestana = esPestana(RutaBitacora)
+            ConBarra(comoPestana) {
+                BitacoraPantalla(viewModel { BitacoraViewModel(Dependencias.extras) }, alRegresar = if (comoPestana) null else ({ navegador.popBackStack() }))
+            }
+        }
+        composable<RutaAcompanante> {
+            val usuario = sesion?.usuario ?: return@composable
+            ConBarra { InicioAcompanantePantalla(
+                usuario = usuario,
+                viewModel = viewModel { InicioAcompananteViewModel(Dependencias.extras) },
+                alCerrarSesion = sesionVm::cerrarSesion,
+                alCambiarContrasena = { navegador.navigate(RutaCambiarContrasena(obligatorio = false)) },
+                avisosSinLeer = resumen.sinLeer,
+                alAbrirAvisos = { irA(RutaAvisos) },
+            ) }
+        }
+        composable<RutaMensajes> { entrada ->
+            val usuario = sesion?.usuario ?: return@composable
+            val ruta = entrada.toRoute<RutaMensajes>()
+            MensajesPantalla(
+                viewModel = viewModel { MensajesViewModel(Dependencias.extras, ruta.pacienteId.takeIf { it > 0 }) },
+                titulo = ruta.titulo,
+                soyPaciente = usuario.rol == Rol.PACIENTE,
+                alRegresar = { navegador.popBackStack() },
+            )
+        }
+        composable<RutaDolor> {
+            DolorPantalla(viewModel { DolorViewModel(Dependencias.extras) }, alRegresar = { navegador.popBackStack() })
+        }
+        composable<RutaAcompanantes> {
+            AcompanantesPantalla(viewModel { AcompanantesViewModel(Dependencias.extras) }, alRegresar = { navegador.popBackStack() })
+        }
+        composable<RutaRecompensas> {
+            ConBarra { RecompensasPantalla(viewModel { RecompensasViewModel(Dependencias.extras) }) }
         }
 
         // ---------------- Recepción y administración: solicitudes y anuncios ----------------
@@ -316,25 +388,35 @@ fun NavegacionPrincipal() {
         composable<RutaAvisos> {
             val usuario = sesion?.usuario ?: return@composable
             val esPaciente = usuario.rol == Rol.PACIENTE
+            val rolAvisos = usuario.rol
             ConBarra(!esPaciente) { AvisosPantalla(
                 viewModel = viewModel { AvisosViewModel(Dependencias.avisos, { Dependencias.notificador }, Dependencias.permisos) },
                 motivoNotificaciones = when (usuario.rol) {
                     Rol.FISIOTERAPEUTA -> "Te avisamos en cuanto un paciente termine su sesión con dolor alto, aunque tengas la app cerrada."
                     Rol.PACIENTE -> "Te recordamos tus citas un día y una hora antes, y tu rutina a la hora que elijas en tu perfil."
+                    Rol.ACOMPANANTE -> "Te avisamos cuando cambie una cita de la persona que acompañas."
                     else -> "Te avisamos cuando un paciente cancele su cita desde la app."
                 },
                 textoVacio = when (usuario.rol) {
                     Rol.FISIOTERAPEUTA -> "Sin avisos. Aquí aparecerán las sesiones con dolor alto, los pacientes nuevos y los cambios en tus citas."
                     Rol.PACIENTE -> "Sin avisos. Aquí aparecerán tus citas nuevas o reprogramadas y los cambios en tu rutina."
+                    Rol.ACOMPANANTE -> "Sin avisos. Aquí aparecerán las citas nuevas, reprogramadas o canceladas de quien acompañas."
                     else -> "Sin avisos. Aquí aparecerán las citas que cancelen los pacientes desde la app."
                 },
-                destino = { aviso -> destinoDeAviso(aviso, esPaciente) },
+                destino = { aviso -> destinoDeAviso(aviso, rolAvisos) },
                 alRegresar = { navegador.popBackStack() },
                 alAbrirAviso = { aviso ->
+                    val pid = aviso.pacienteId
                     when {
-                        destinoDeAviso(aviso, esPaciente) == null -> Unit
-                        !esPaciente -> aviso.pacienteId?.let { navegador.navigate(RutaFichaPaciente(it)) }
+                        destinoDeAviso(aviso, rolAvisos) == null -> Unit
+                        rolAvisos == Rol.ACOMPANANTE -> irA(RutaAcompanante)
+                        aviso.tipo == TipoAviso.CANJE_SOLICITADO -> irA(RutaCanjes)
+                        !esPaciente && aviso.tipo == TipoAviso.MENSAJE && pid != null -> navegador.navigate(RutaMensajes(pid, aviso.titulo.removePrefix("Mensaje de ")))
+                        !esPaciente -> pid?.let { navegador.navigate(RutaFichaPaciente(it)) }
                         aviso.tipo == TipoAviso.RUTINA_ACTUALIZADA -> navegador.navigate(RutaRutina)
+                        aviso.tipo == TipoAviso.MENSAJE -> navegador.navigate(RutaMensajes())
+                        aviso.tipo == TipoAviso.CANJE_RESUELTO -> irA(RutaRecompensas)
+                        aviso.tipo == TipoAviso.ACOMPANANTE -> navegador.navigate(RutaAcompanantes)
                         else -> navegador.popBackStack() // las citas se ven en el inicio del paciente
                     }
                 },
@@ -385,6 +467,10 @@ fun NavegacionPrincipal() {
                 puedeEditarRutina = usuario.rol == Rol.FISIOTERAPEUTA,
                 alRegresar = { navegador.popBackStack() },
                 alEditarRutina = { navegador.navigate(RutaEditarRutina(ruta.pacienteId)) },
+                seguimiento = viewModel(entrada) {
+                    SeguimientoFichaViewModel(ruta.pacienteId, Dependencias.extras, puedeRestablecer = usuario.rol != Rol.FISIOTERAPEUTA)
+                },
+                alAbrirMensajes = { nombre -> navegador.navigate(RutaMensajes(ruta.pacienteId, nombre)) },
             )
         }
         composable<RutaEditarRutina> { entrada ->
@@ -405,6 +491,10 @@ fun NavegacionPrincipal() {
 
         composable<RutaPaciente> {
             val usuario = sesion?.usuario ?: return@composable
+            // Puntos y racha del servidor: también cuentan las sesiones hechas en otro teléfono o en la web.
+            val premiosVm = viewModel { RecompensasViewModel(Dependencias.extras) }
+            val premios by premiosVm.estado.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { premiosVm.cargar() }
             InicioPacientePantalla(
                 usuario = usuario,
                 misCitas = viewModel {
@@ -432,9 +522,13 @@ fun NavegacionPrincipal() {
                 alAbrirRutina = { irAPestana(1) },
                 alAbrirEscaleras = { navegador.navigate(RutaEscaleras) },
                 alAbrirHistorial = { navegador.navigate(RutaHistorial) },
-                alAbrirPerfil = { irAPestana(3) },
+                alAbrirPerfil = { irA(RutaPerfil) },
                 alCerrarSesion = sesionVm::cerrarSesion,
                 alMedirEjercicio = { id -> navegador.navigate(RutaEjercicio(id)) },
+                alAbrirMensajes = { navegador.navigate(RutaMensajes()) },
+                alRegistrarDolor = { navegador.navigate(RutaDolor) },
+                saldo = premios.saldo,
+                alAbrirPremios = { irA(RutaRecompensas) },
             )
         }
 
@@ -542,6 +636,8 @@ fun NavegacionPrincipal() {
                 alRegresar = { irAPestana(0) },
                 alCerrarSesion = sesionVm::cerrarSesion,
                 alCambiarContrasena = { navegador.navigate(RutaCambiarContrasena(obligatorio = false)) },
+                alAbrirAcompanantes = { navegador.navigate(RutaAcompanantes) },
+                exportar = viewModel { ExportarHistorialViewModel(Dependencias.extras, usuario.nombre) },
             ) }
         }
     }
@@ -577,14 +673,20 @@ private val ANCHO_MAXIMO_CONTENIDO = 760.dp
 /** false cuando las pestañas van en el menú lateral: las pantallas ya no dejan espacio abajo para la barra. */
 private val LocalBarraInferior = staticCompositionLocalOf { true }
 
-/** Una pestaña de la barra inferior y la ruta que abre. */
-private data class PestanaRuta(val etiqueta: String, val icono: androidx.compose.ui.graphics.vector.ImageVector, val ruta: Any)
+/** Una pestaña de la barra inferior y la ruta que abre. [soloRiel]: solo en el menú lateral de pantallas anchas. */
+private data class PestanaRuta(
+    val etiqueta: String,
+    val icono: androidx.compose.ui.graphics.vector.ImageVector,
+    val ruta: Any,
+    val soloRiel: Boolean = false,
+)
 
 private fun pestanasDe(rol: Rol?): List<PestanaRuta> = when (rol) {
     Rol.PACIENTE -> listOf(
         PestanaRuta("Inicio", Iconos.Inicio, RutaPaciente),
         PestanaRuta("Rutina", Iconos.Rutina, RutaRutina),
         PestanaRuta("Progreso", Iconos.Progreso, RutaProgreso),
+        PestanaRuta("Premios", Iconos.Regalo, RutaRecompensas),
         PestanaRuta("Perfil", Iconos.Perfil, RutaPerfil),
     )
     Rol.FISIOTERAPEUTA -> listOf(
@@ -598,6 +700,7 @@ private fun pestanasDe(rol: Rol?): List<PestanaRuta> = when (rol) {
         PestanaRuta("Solicitudes", Iconos.Solicitudes, RutaSolicitudes),
         PestanaRuta("Anuncios", Iconos.Anuncios, RutaAnuncios),
         PestanaRuta("Avisos", Iconos.Campana, RutaAvisos),
+        PestanaRuta("Canjes", Iconos.Regalo, RutaCanjes, soloRiel = true),
     )
     // Administración ve todo lo de recepción más las cuentas; sus avisos se abren desde el encabezado.
     Rol.ADMINISTRADOR -> listOf(
@@ -606,6 +709,12 @@ private fun pestanasDe(rol: Rol?): List<PestanaRuta> = when (rol) {
         PestanaRuta("Pacientes", Iconos.Pacientes, RutaPacientes),
         PestanaRuta("Solicitudes", Iconos.Solicitudes, RutaSolicitudes),
         PestanaRuta("Anuncios", Iconos.Anuncios, RutaAnuncios),
+        PestanaRuta("Canjes", Iconos.Regalo, RutaCanjes, soloRiel = true),
+        PestanaRuta("Bitácora", Iconos.Lista, RutaBitacora, soloRiel = true),
+    )
+    Rol.ACOMPANANTE -> listOf(
+        PestanaRuta("Inicio", Iconos.Inicio, RutaAcompanante),
+        PestanaRuta("Avisos", Iconos.Campana, RutaAvisos),
     )
     else -> emptyList()
 }
@@ -641,12 +750,23 @@ private fun resumenAvisos(): ResumenAvisosViewModel =
     viewModel { ResumenAvisosViewModel(Dependencias.avisos, { Dependencias.notificador }, Dependencias.permisos) }
 
 /** Texto del enlace de un aviso, o null si solo se marca como leído. */
-private fun destinoDeAviso(aviso: Aviso, esPaciente: Boolean): String? = when {
-    !esPaciente -> if (aviso.pacienteId != null) "Ver ficha" else null
+private fun destinoDeAviso(aviso: Aviso, rol: Rol): String? = when {
+    rol == Rol.ACOMPANANTE -> if (aviso.tipo in AVISOS_DE_CITAS) "Ver citas" else null
+    aviso.tipo == TipoAviso.CANJE_SOLICITADO -> "Ver canjes"
+    rol != Rol.PACIENTE -> when {
+        aviso.pacienteId == null -> null
+        aviso.tipo == TipoAviso.MENSAJE -> "Responder"
+        else -> "Ver ficha"
+    }
     aviso.tipo == TipoAviso.RUTINA_ACTUALIZADA -> "Ver mi rutina"
-    aviso.tipo in setOf(TipoAviso.CITA_NUEVA, TipoAviso.CITA_REPROGRAMADA, TipoAviso.CITA_CANCELADA) -> "Ver mis citas"
+    aviso.tipo in AVISOS_DE_CITAS -> "Ver mis citas"
+    aviso.tipo == TipoAviso.MENSAJE -> "Responder"
+    aviso.tipo == TipoAviso.CANJE_RESUELTO -> "Ver mis premios"
+    aviso.tipo == TipoAviso.ACOMPANANTE -> "Ver acompañantes"
     else -> null
 }
+
+private val AVISOS_DE_CITAS = setOf(TipoAviso.CITA_NUEVA, TipoAviso.CITA_REPROGRAMADA, TipoAviso.CITA_CANCELADA, TipoAviso.SOLICITUD_RESUELTA)
 
 /** AgendaViewModel de la pantalla de recepción que está debajo en la pila (para recargarla al volver). */
 @Composable

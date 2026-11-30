@@ -50,8 +50,8 @@ android {
         applicationId = "com.terapid.physiogestion"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 4
-        versionName = "1.6"
+        versionCode = 5
+        versionName = "1.7"
 
         // Llegan al código como BuildConfig.SERVIDOR_URL (nunca escritas en un .kt).
         buildConfigField("String", "SERVIDOR_URL", "\"${variable("SERVIDOR_URL")}\"")

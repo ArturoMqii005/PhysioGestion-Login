@@ -57,3 +57,19 @@ internal fun leerDeSesion(clave: String): String? = js("window.sessionStorage.ge
 internal fun guardarEnSesion(clave: String, valor: String): Unit = js("window.sessionStorage.setItem(clave, valor)")
 
 internal fun borrarDeSesion(clave: String): Unit = js("window.sessionStorage.removeItem(clave)")
+
+// ---------------------------------------------------------------- Descargas
+
+/** Crea el archivo en memoria (Blob) y lo descarga con un enlace temporal. */
+internal fun descargarArchivo(nombre: String, contenido: String, tipo: String): Unit = js(
+    """{
+    const archivo = new Blob([contenido], { type: tipo + ';charset=utf-8' });
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+}"""
+)

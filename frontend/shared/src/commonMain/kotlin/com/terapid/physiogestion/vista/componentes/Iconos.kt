@@ -66,6 +66,13 @@ object Iconos {
 
     val Reproducir = relleno("reproducir", "M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8z")
     val Pausa = relleno("pausa", "M7.2 5h2.6a1.2 1.2 0 0 1 1.2 1.2v11.6a1.2 1.2 0 0 1-1.2 1.2H7.2A1.2 1.2 0 0 1 6 17.8V6.2A1.2 1.2 0 0 1 7.2 5zM14.2 5h2.6A1.2 1.2 0 0 1 18 6.2v11.6a1.2 1.2 0 0 1-1.2 1.2h-2.6a1.2 1.2 0 0 1-1.2-1.2V6.2A1.2 1.2 0 0 1 14.2 5z")
+    val Mensaje = linea("mensaje", "M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8 9.5h8M8 13h5", grosor = 2.1f)
+    val Regalo = linea("regalo", "M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7h18v4H3zM12 7v14M12 7C10.5 4 7 3.5 7 5.5S10 7 12 7c2 0 5-0.5 5-1.5S13.5 4 12 7", grosor = 2.1f)
+    val Rayo = linea("rayo", "M13 3L5 13.5h6L10 21l8-10.5h-6z", grosor = 2.1f)
+    val Descargar = linea("descargar", "M12 4v11M7 10.5l5 5 5-5M5 20h14", grosor = 2.2f)
+    val Llave = linea("llave", "M14 9.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0M12.7 12.7L20 20M17 17l2.2-2.2M14.8 19.2l2-2", grosor = 2.1f)
+    val Corazon = linea("corazon", "M12 20s-7.5-4.6-9-9.2C2 7.6 4.2 5 7 5c2 0 3.3 1.2 5 3c1.7-1.8 3-3 5-3c2.8 0 5 2.6 4 5.8C19.5 15.4 12 20 12 20z", grosor = 2.1f)
+    val Base = linea("base", "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3", grosor = 2f)
     val Mas = linea("mas", "M12 5v14M5 12h14", grosor = 2.6f)
     val Menos = linea("menos", "M5 12h14", grosor = 2.6f)
 }

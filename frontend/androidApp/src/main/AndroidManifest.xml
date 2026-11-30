@@ -60,6 +60,17 @@
             android:name="com.terapid.physiogestion.plataforma.notificaciones.FinDescansoReceptor"
             android:exported="false" />
 
+        <!-- EXPORTAR: entrega el historial en CSV a otra app («Compartir») con un permiso temporal de lectura. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.archivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/rutas_compartidas" />
+        </provider>
+
         <!-- Icono y color de las push que muestre Firebase directamente. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

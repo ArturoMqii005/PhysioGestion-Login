@@ -49,6 +49,18 @@ private fun ApplicationCall.pacienteVisible(clinica: ClinicaServicio): Int {
     return id
 }
 
+/** Historial en CSV como archivo descargable («historial-jorge-ramirez-cruz.csv»). */
+private suspend fun ApplicationCall.responderHistorial(id: Int, clinica: ClinicaServicio, seguimiento: SeguimientoClinicoServicio) {
+    val nombre = clinica.paciente(id).nombre.lowercase()
+        .replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u').replace('ñ', 'n')
+        .replace(Regex("[^a-z0-9]+"), "-").trim('-')
+    response.header(
+        HttpHeaders.ContentDisposition,
+        ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, "historial-$nombre.csv").toString(),
+    )
+    respondText(seguimiento.historialCsv(id), ContentType.Text.CSV.withCharset(Charsets.UTF_8))
+}
+
 /**
  * Funciones del ERS agregadas en la versión 1.7 (con token):
  *
@@ -65,6 +77,7 @@ private fun ApplicationCall.pacienteVisible(clinica: ClinicaServicio): Int {
  *   GET/POST /dolor                       PACIENTE: registrar dolor fuera de sesión
  *   GET  /pacientes/{id}/dolor            personal
  *  Historial (RF-607)
+ *   GET  /historial.csv                   PACIENTE: su propio historial (derecho de acceso)
  *   GET  /pacientes/{id}/historial.csv    personal: archivo para Excel
  *  Acompañante (RF-901, RF-902)
  *   GET/POST /acompanantes                PACIENTE: sus acompañantes / invitar uno (código)
@@ -144,6 +157,11 @@ fun Route.rutasExtras(
         }
     }
 
+    get("/historial.csv") {
+        val u = call.exigirRol(Rol.PACIENTE)
+        call.responderHistorial(u.pacienteId ?: throw AccesoDenegado(), clinica, seguimiento)
+    }
+
     // ------------------------------------------------------------------ Lo mismo, visto por el personal
     route("/pacientes/{id}") {
         get("/puntos") { call.respond(recompensas.panel(call.pacienteVisible(clinica), paraPaciente = false)) }
@@ -157,15 +175,7 @@ fun Route.rutasExtras(
             call.respond(HttpStatusCode.Created, seguimiento.escribirAlPaciente(call.usuarioActual(), id, call.receive<MensajeSolicitud>().texto))
         }
         get("/dolor") { call.respond(seguimiento.dolorDe(call.pacienteVisible(clinica))) }
-        get("/historial.csv") {
-            val id = call.pacienteVisible(clinica)
-            val nombre = clinica.paciente(id).nombre.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
-            call.response.header(
-                HttpHeaders.ContentDisposition,
-                ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, "historial-$nombre.csv").toString(),
-            )
-            call.respondText(seguimiento.historialCsv(id), ContentType.Text.CSV.withCharset(Charsets.UTF_8))
-        }
+        get("/historial.csv") { call.responderHistorial(call.pacienteVisible(clinica), clinica, seguimiento) }
         post("/restablecer-contrasena") {
             val u = call.exigirRol(Rol.ADMINISTRADOR, Rol.RECEPCIONISTA)
             val id = call.entero("id")

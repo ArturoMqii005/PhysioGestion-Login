@@ -144,7 +144,7 @@ class SeguimientoClinicoServicio(
         sesiones.deUnPaciente(pacienteId).forEach { s ->
             val ejercicios = s.ejercicios.joinToString(" | ") { e ->
                 "${nombres[e.idEjercicio] ?: "Ejercicio ${e.idEjercicio}"}: ${e.repeticionesRealizadas} rep" +
-                    (e.anguloMaximo?.let { " $it°" } ?: "") + if (e.verificado) " (verificado ${e.metodo?.name?.lowercase() ?: ""})" else " (declarado)"
+                    (e.anguloMaximo?.let { " $it°" } ?: "") + if (e.verificado) " (verificado${e.metodo?.let { m -> " con " + m.name.lowercase() } ?: ""})" else " (declarado)"
             }
             fila(s.fechaHoraInicio.replace('T', ' '), s.fechaHoraFin.replace('T', ' '), s.porcentajeCumplimiento, s.dolorAntes, s.dolorDespues,
                 s.dificultad.name.lowercase(), s.semaforo.name.lowercase(), ejercicios, s.observacion)

@@ -150,11 +150,12 @@ class FuncionesExtraTest {
 
         val csv = c.get("/api/v1/pacientes/1/historial.csv") { bearerAuth(fisio) }
         assertEquals(HttpStatusCode.OK, csv.status)
-        assertTrue(csv.headers["Content-Disposition"]!!.contains("historial-jorge-ram"))
+        assertTrue(csv.headers["Content-Disposition"]!!.contains("historial-jorge-ramirez-cruz.csv"))
         val texto = csv.bodyAsText()
         assertTrue(texto.startsWith("﻿"))
         listOf("SESIONES", "DOLOR FUERA DE SESIÓN", "CITAS", "CANJES", "Al bajar escaleras").forEach { assertTrue(it in texto, it) }
-        // Mariana no atiende a Jorge.
+        // El paciente descarga el suyo; Mariana no atiende a Jorge.
+        assertTrue(c.get("/api/v1/historial.csv") { bearerAuth(paciente) }.bodyAsText().contains("Al bajar escaleras"))
         assertEquals(HttpStatusCode.Forbidden, c.get("/api/v1/pacientes/1/historial.csv") { bearerAuth(c.token("fisio2", "Fisio2026")) }.status)
     }
 
