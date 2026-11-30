@@ -4,7 +4,12 @@ import kotlinx.serialization.Serializable
 
 /** Perfiles de trabajo de PhysioGestion. Cada uno abre una vista distinta en la app. */
 @Serializable
-enum class Rol { ADMINISTRADOR, FISIOTERAPEUTA, RECEPCIONISTA, PACIENTE }
+enum class Rol {
+    ADMINISTRADOR, FISIOTERAPEUTA, RECEPCIONISTA, PACIENTE,
+
+    /** Familiar o cuidador que el paciente vincula (RF-901): ve solo lo que el paciente autoriza. */
+    ACOMPANANTE,
+}
 
 /**
  * Usuario tal como se guarda en el servidor (usuarios.json o la base de datos).

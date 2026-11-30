@@ -46,6 +46,14 @@ enum class TipoAviso {
 
     /** Revisión diaria: pacientes del fisioterapeuta sin sesiones en 3 días o más. */
     PACIENTES_INACTIVOS,
+    /** Un paciente pidió canjear puntos por una recompensa (a recepción). */
+    CANJE_SOLICITADO,
+    /** Recepción autorizó o rechazó el canje (al paciente). */
+    CANJE_RESUELTO,
+    /** Mensaje nuevo del fisioterapeuta o del paciente. */
+    MENSAJE,
+    /** Vinculación o revocación de un acompañante. */
+    ACOMPANANTE,
 }
 
 @Serializable

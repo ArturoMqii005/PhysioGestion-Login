@@ -215,6 +215,10 @@ class AvisosServicio(
         )
     }
 
+    /** Aviso de cualquier tipo (recompensas, mensajes, acompañantes, dolor fuera de sesión). */
+    fun aviso(usuarioId: Int, tipo: TipoAviso, titulo: String, mensaje: String, pacienteId: Int? = null, citaId: Int? = null): Aviso =
+        crear(usuarioId, tipo, titulo, mensaje, pacienteId = pacienteId, citaId = citaId)
+
     /** Cuenta: inicio de sesión en un teléfono nuevo o cambio de contraseña. */
     fun seguridad(usuarioId: Int, titulo: String, mensaje: String): Aviso = crear(usuarioId, TipoAviso.SEGURIDAD, titulo, mensaje)
 

@@ -1,5 +1,6 @@
 package com.terapid.physiogestion
 
+import com.terapid.physiogestion.plugins.configureBitacora
 import com.terapid.physiogestion.datos.AlmacenDocumentos
 import com.terapid.physiogestion.datos.AlmacenEnMemoria
 import com.terapid.physiogestion.datos.AlmacenJdbc
@@ -91,8 +92,6 @@ fun Application.modulo(
     } else {
         PushServicio(autenticacion, avisos, enviadorPush, reloj, almacenDocumentos, json)
     }
-    // Cada aviso guardado sale también como push a los teléfonos de quien lo recibe.
-    avisos.alCrear = push::enviarAviso
     autenticacion.alCambiarContrasena = { usuarioId, porRecuperacion ->
         avisos.seguridad(
             usuarioId,
@@ -102,6 +101,16 @@ fun Application.modulo(
         )
     }
     val anuncios = AnunciosServicio(autenticacion, avisos, push, reloj, almacenDocumentos, json)
+    val recompensas = com.terapid.physiogestion.servicios.RecompensasServicio(autenticacion, clinica, sesiones, avisos, reloj, almacenDocumentos, json)
+    val seguimiento = com.terapid.physiogestion.servicios.SeguimientoClinicoServicio(autenticacion, clinica, sesiones, avisos, recompensas, reloj, almacenDocumentos, json)
+    val acompanantes = com.terapid.physiogestion.servicios.AcompanantesServicio(autenticacion, clinica, sesiones, avisos, recompensas, reloj, almacenDocumentos, json)
+    val bitacora = com.terapid.physiogestion.servicios.BitacoraServicio(reloj, almacenDocumentos, json)
+    val demo = com.terapid.physiogestion.servicios.DatosDemoServicio(autenticacion, clinica, sesiones, recompensas, seguimiento, acompanantes)
+    // Cada aviso sale como push y, si es de citas, también le llega al acompañante del paciente.
+    avisos.alCrear = { aviso ->
+        push.enviarAviso(aviso)
+        acompanantes.alAviso(aviso)
+    }
     val revision = RevisionDiariaServicio(autenticacion, clinica, sesiones, avisos, reloj)
 
     configureMonitoreo()
@@ -110,5 +119,10 @@ fun Application.modulo(
     configureStatusPages()
     configureLimiteSolicitudes(limitePorMinuto)
     configureSeguridad(autenticacion)
-    configureRouting(almacen, autenticacion, sesiones, clinica, avisos, push, anuncios, revision, claveTareas, almacenDocumentos.tipo)
+    configureBitacora(bitacora)
+    configureRouting(
+        almacen, autenticacion, sesiones, clinica, avisos, push, anuncios, revision, claveTareas,
+        com.terapid.physiogestion.rutas.Extras(recompensas, seguimiento, acompanantes, bitacora, demo),
+        almacenDocumentos.tipo,
+    )
 }

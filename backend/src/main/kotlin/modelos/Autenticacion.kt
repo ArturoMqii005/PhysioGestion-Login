@@ -55,6 +55,8 @@ data class RegistroSolicitud(
 data class RegistroRespuesta(
     val mensaje: String,
     val correoEnmascarado: String,
+    /** false cuando la clínica no tiene correo configurado: la cuenta ya quedó verificada. */
+    val requiereVerificacion: Boolean = true,
 )
 
 /** POST /api/v1/auth/verificar-correo. */
@@ -114,6 +116,8 @@ data class Invitacion(
     val creadaEn: String,
     val venceEn: String,
     val usada: Boolean = false,
+    /** true si la creó un paciente para su acompañante (RF-901); [nombrePaciente] es entonces el del acompañante. */
+    val paraAcompanante: Boolean = false,
 )
 
 /** POST /api/v1/invitaciones. */

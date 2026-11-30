@@ -63,6 +63,7 @@ fun Application.configureRouting(
     anuncios: AnunciosServicio,
     revision: RevisionDiariaServicio,
     claveTareas: String?,
+    extras: Extras,
     baseDatos: String = "memoria",
 ) {
     routing {
@@ -90,7 +91,17 @@ fun Application.configureRouting(
                 rutasSesiones(sesiones, clinica)
                 rutasAvisos(avisos)
                 rutasNotificaciones(push, anuncios)
+                with(extras) { rutasExtras(autenticacion, clinica, recompensas, seguimiento, acompanantes, bitacora, demo) }
             }
         }
     }
 }
+
+/** Servicios de las funciones agregadas en la versión 1.7 (recompensas, mensajes, acompañante...). */
+class Extras(
+    val recompensas: com.terapid.physiogestion.servicios.RecompensasServicio,
+    val seguimiento: com.terapid.physiogestion.servicios.SeguimientoClinicoServicio,
+    val acompanantes: com.terapid.physiogestion.servicios.AcompanantesServicio,
+    val bitacora: com.terapid.physiogestion.servicios.BitacoraServicio,
+    val demo: com.terapid.physiogestion.servicios.DatosDemoServicio,
+)
