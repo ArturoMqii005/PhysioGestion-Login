@@ -47,13 +47,13 @@ class RutinaRepositorio(
 
     /** Guarda la sesión en el teléfono; queda en la cola de envío pendiente (RFX-03). */
     suspend fun registrarSesion(sesion: RegistroSesion): Long =
-        almacenamiento.insertarSesion(sesion.copy(pendienteEnvio = true))
+        almacenamiento.insertarSesion(sesion.copy(pendienteEnvio = true, pacienteId = gestor.pacienteLocal()))
 
-    suspend fun historial(limite: Int = 20): List<RegistroSesion> = almacenamiento.listarSesiones(limite)
+    suspend fun historial(limite: Int = 20): List<RegistroSesion> = almacenamiento.listarSesiones(gestor.pacienteLocal(), limite)
 
-    suspend fun ultimoDolorRegistrado(): Int? = almacenamiento.ultimoDolorRegistrado()
+    suspend fun ultimoDolorRegistrado(): Int? = almacenamiento.ultimoDolorRegistrado(gestor.pacienteLocal())
 
-    suspend fun puntosDelDia(claveDia: String): Int = almacenamiento.puntosDelDia(claveDia)
+    suspend fun puntosDelDia(claveDia: String): Int = almacenamiento.puntosDelDia(gestor.pacienteLocal(), claveDia)
 
-    suspend fun puntosTotales(): Int = almacenamiento.puntosTotales()
+    suspend fun puntosTotales(): Int = almacenamiento.puntosTotales(gestor.pacienteLocal())
 }

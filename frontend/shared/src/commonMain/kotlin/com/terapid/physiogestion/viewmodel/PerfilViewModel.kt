@@ -74,9 +74,9 @@ class PerfilViewModel(
     fun cargar() {
         viewModelScope.launch {
             try {
-                val sesiones = almacenamiento.contarSesiones()
-                val pendientes = almacenamiento.sesionesPendientesDeEnvio()
-                val mediciones = almacenamiento.contarMediciones()
+                val sesiones = almacenamiento.contarSesiones(pacienteId)
+                val pendientes = almacenamiento.sesionesPendientesDeEnvio(pacienteId)
+                val mediciones = almacenamiento.contarMediciones(pacienteId)
                 // Default y no IO: Dispatchers.IO no existe en el navegador.
                 val (bytes, cantidad, carpeta) = withContext(Dispatchers.Default) {
                     Triple(archivos.tamanoOcupado(), archivos.cantidad(), archivos.directorio())

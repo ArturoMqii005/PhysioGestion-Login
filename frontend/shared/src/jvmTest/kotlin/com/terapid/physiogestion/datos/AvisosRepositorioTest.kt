@@ -157,6 +157,7 @@ class AvisosRepositorioTest {
         val gestor = gestorCon(paciente)
         almacenamiento.insertarSesion(
             RegistroSesion(
+                pacienteId = 1,
                 rutinaId = 101, inicioMillis = 1_790_000_000_000, finMillis = 1_790_000_001_500, claveDia = "2026-10-14",
                 ejerciciosRealizados = listOf(1), ejerciciosAsignados = 4, cumplimiento = 25, dolorAntes = 2,
                 dolorDespues = 3, dificultad = Dificultad.MEDIA, observacion = "", puntos = 10, alertaDolor = false,

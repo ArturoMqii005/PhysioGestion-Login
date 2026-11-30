@@ -92,7 +92,7 @@ class RutinaRepositorioTest {
         val historial = repositorio.historial()
 
         assertEquals(1, historial.size)
-        assertEquals(sesion.copy(id = id), historial.first())
+        assertEquals(sesion.copy(id = id, pacienteId = 1), historial.first()) // queda a nombre de la cuenta abierta
         assertTrue(historial.first().pendienteEnvio)
         assertEquals(3, repositorio.ultimoDolorRegistrado())
         assertEquals(30, repositorio.puntosDelDia("2026-09-29"))

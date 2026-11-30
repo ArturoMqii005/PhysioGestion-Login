@@ -74,6 +74,7 @@ class SesionesRepositorioTest {
 
     private suspend fun guardarLocal(): Long = almacenamiento.insertarSesion(
         RegistroSesion(
+            pacienteId = 1,
             rutinaId = 101, inicioMillis = 1_790_000_000_000, finMillis = 1_790_000_001_500, claveDia = "2026-10-14",
             ejerciciosRealizados = listOf(1), ejerciciosAsignados = 4, cumplimiento = 25, dolorAntes = 2,
             dolorDespues = 3, dificultad = Dificultad.MEDIA, observacion = "Bien", puntos = 10, alertaDolor = false,
@@ -97,7 +98,31 @@ class SesionesRepositorioTest {
         assertEquals("Bearer token-prueba", peticion.headers[HttpHeaders.Authorization])
         assertTrue(cuerpo.contains("\"idRutina\":101") && cuerpo.contains("\"verificado\":true"))
         assertTrue(resultado.detalle!!.startsWith("POST /api/v1/sesiones → 201"))
-        assertEquals(10, almacenamiento.listarSesiones().single().servidorId)
+        assertEquals(10, almacenamiento.listarSesiones(1).single().servidorId)
+    }
+
+    @Test
+    fun laSesionDeOtroPacienteNoSeEnviaConLaCuentaAbierta() = runBlocking {
+        // Lucía hizo su rutina en este mismo equipo y cerró su sesión antes de que se enviara.
+        almacenamiento.insertarSesion(
+            RegistroSesion(
+                pacienteId = 2, rutinaId = 202, inicioMillis = 1_790_000_100_000, finMillis = 1_790_000_101_000,
+                claveDia = "2026-10-14", ejerciciosRealizados = listOf(5), ejerciciosAsignados = 3, cumplimiento = 33,
+                dolorAntes = 4, dolorDespues = 4, dificultad = Dificultad.BAJA, observacion = "De Lucía", puntos = 10,
+                alertaDolor = false,
+            )
+        )
+        guardarLocal() // la de Jorge, que es quien tiene la sesión abierta
+        responder = { respond(sesionJson(id = 10), HttpStatusCode.Created, headersOf(HttpHeaders.ContentType, "application/json")) }
+
+        val resultado = repositorio.enviarPendientes()
+
+        assertEquals(1, resultado.enviadas)
+        val cuerpo = peticiones.single().second
+        assertTrue(cuerpo.contains("\"idRutina\":101"), "solo viaja la sesión de Jorge")
+        assertFalse(cuerpo.contains("\"idRutina\":202"))
+        assertEquals(listOf("Bien"), almacenamiento.listarSesiones(1).map { it.observacion })
+        assertEquals(1, almacenamiento.sesionesPendientesDeEnvio(2), "la de Lucía espera a que ella entre")
     }
 
     @Test
@@ -164,7 +189,7 @@ class SesionesRepositorioTest {
 
         assertEquals(HttpMethod.Delete, peticiones.single().first.method)
         assertTrue(respuesta.detalle.endsWith("204 No Content"))
-        assertTrue(almacenamiento.listarSesiones().isEmpty())
+        assertTrue(almacenamiento.listarSesiones(1).isEmpty())
     }
 
     @Test

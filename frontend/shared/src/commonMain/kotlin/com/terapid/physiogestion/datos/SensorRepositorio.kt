@@ -46,7 +46,8 @@ class SensorRepositorio(
             duracionSegundos = resultado.duracionSegundos,
             metodo = resultado.metodo,
         )
-        val guardada = medicion.copy(id = almacenamiento.insertarMedicion(medicion))
+        val propia = medicion.copy(pacienteId = gestor.pacienteLocal())
+        val guardada = propia.copy(id = almacenamiento.insertarMedicion(propia))
         return try {
             val respuesta = api.registrarResultado(guardada.aSolicitud(), gestor.token())
             almacenamiento.marcarMedicionEnviada(guardada.id)
@@ -67,14 +68,14 @@ class SensorRepositorio(
 
     /** Última medición de hoy de cada ejercicio (para marcar en la rutina lo que ya se midió). */
     suspend fun medicionesDeHoy(): Map<Int, MedicionEjercicio> =
-        almacenamiento.medicionesDelDia(claveDelDia(reloj()))
+        almacenamiento.medicionesDelDia(gestor.pacienteLocal(), claveDelDia(reloj()))
             .groupBy { it.idEjercicio }
             .mapValues { (_, lista) -> lista.first() }
 
     /** Reintenta las mediciones que no llegaron al servidor. Devuelve cuántas se enviaron. */
     suspend fun enviarPendientes(): Int {
         var enviadas = 0
-        for (m in almacenamiento.medicionesPendientes()) {
+        for (m in almacenamiento.medicionesPendientes(gestor.pacienteLocal())) {
             try {
                 api.registrarResultado(m.aSolicitud(), gestor.token())
                 almacenamiento.marcarMedicionEnviada(m.id)
@@ -91,7 +92,7 @@ class SensorRepositorio(
         return enviadas
     }
 
-    suspend fun cantidadMediciones(): Int = almacenamiento.contarMediciones()
+    suspend fun cantidadMediciones(): Int = almacenamiento.contarMediciones(gestor.pacienteLocal())
 }
 
 private fun MedicionEjercicio.aSolicitud() = ResultadoEjercicioSolicitud(

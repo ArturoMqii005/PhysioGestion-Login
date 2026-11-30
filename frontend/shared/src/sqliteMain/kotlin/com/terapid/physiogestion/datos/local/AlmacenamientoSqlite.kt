@@ -62,8 +62,8 @@ class AlmacenamientoSqlite(
             """
             INSERT INTO sesion (rutina_id, inicio, fin, clave_dia, ejercicios, asignados, cumplimiento,
                 dolor_antes, dolor_despues, dificultad, observacion, puntos, alerta_dolor, pendiente_envio,
-                servidor_id, detalle_ejercicios)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                servidor_id, detalle_ejercicios, paciente_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent()
         ).use { st ->
             st.bindLong(1, s.rutinaId.toLong())
@@ -82,6 +82,7 @@ class AlmacenamientoSqlite(
             st.bindLong(14, if (s.pendienteEnvio) 1L else 0L)
             if (s.servidorId != null) st.bindLong(15, s.servidorId.toLong()) else st.bindNull(15)
             st.bindText(16, json.encodeToString(serializadorDetalle, s.detalle))
+            st.bindLong(17, s.pacienteId.toLong())
             st.step()
         }
         c.prepare("SELECT last_insert_rowid()").use { st ->
@@ -90,16 +91,18 @@ class AlmacenamientoSqlite(
         }
     }
 
-    override suspend fun listarSesiones(limite: Int): List<RegistroSesion> = bd.usar { c ->
-        c.prepare("SELECT * FROM sesion ORDER BY fin DESC, id DESC LIMIT ?").use { st ->
-            st.bindLong(1, limite.toLong())
+    override suspend fun listarSesiones(pacienteId: Int, limite: Int): List<RegistroSesion> = bd.usar { c ->
+        c.prepare("SELECT * FROM sesion WHERE paciente_id = ? ORDER BY fin DESC, id DESC LIMIT ?").use { st ->
+            st.bindLong(1, pacienteId.toLong())
+            st.bindLong(2, limite.toLong())
             buildList { while (st.step()) add(st.aRegistroSesion()) }
         }
     }
 
     /** Cola de envío: sesiones guardadas que el servidor todavía no tiene (RFX-03). */
-    override suspend fun sesionesPendientes(): List<RegistroSesion> = bd.usar { c ->
-        c.prepare("SELECT * FROM sesion WHERE pendiente_envio = 1 ORDER BY id").use { st ->
+    override suspend fun sesionesPendientes(pacienteId: Int): List<RegistroSesion> = bd.usar { c ->
+        c.prepare("SELECT * FROM sesion WHERE paciente_id = ? AND pendiente_envio = 1 ORDER BY id").use { st ->
+            st.bindLong(1, pacienteId.toLong())
             buildList { while (st.step()) add(st.aRegistroSesion()) }
         }
     }
@@ -124,25 +127,28 @@ class AlmacenamientoSqlite(
     }
 
     /** Último nivel de dolor registrado (dolor después de la sesión más reciente). */
-    override suspend fun ultimoDolorRegistrado(): Int? = bd.usar { c ->
-        c.prepare("SELECT dolor_despues FROM sesion ORDER BY fin DESC, id DESC LIMIT 1").use { st ->
+    override suspend fun ultimoDolorRegistrado(pacienteId: Int): Int? = bd.usar { c ->
+        c.prepare("SELECT dolor_despues FROM sesion WHERE paciente_id = ? ORDER BY fin DESC, id DESC LIMIT 1").use { st ->
+            st.bindLong(1, pacienteId.toLong())
             if (st.step()) st.getLong(0).toInt() else null
         }
     }
 
-    override suspend fun puntosDelDia(claveDia: String): Int = bd.usar { c ->
-        c.prepare("SELECT COALESCE(SUM(puntos), 0) FROM sesion WHERE clave_dia = ?").use { st ->
-            st.bindText(1, claveDia)
+    override suspend fun puntosDelDia(pacienteId: Int, claveDia: String): Int = bd.usar { c ->
+        c.prepare("SELECT COALESCE(SUM(puntos), 0) FROM sesion WHERE paciente_id = ? AND clave_dia = ?").use { st ->
+            st.bindLong(1, pacienteId.toLong())
+            st.bindText(2, claveDia)
             st.step()
             st.getLong(0).toInt()
         }
     }
 
-    override suspend fun puntosTotales(): Int = contar("SELECT COALESCE(SUM(puntos), 0) FROM sesion")
+    override suspend fun puntosTotales(pacienteId: Int): Int = contar("SELECT COALESCE(SUM(puntos), 0) FROM sesion WHERE paciente_id = ?", pacienteId)
 
-    override suspend fun contarSesiones(): Int = contar("SELECT COUNT(*) FROM sesion")
+    override suspend fun contarSesiones(pacienteId: Int): Int = contar("SELECT COUNT(*) FROM sesion WHERE paciente_id = ?", pacienteId)
 
-    override suspend fun sesionesPendientesDeEnvio(): Int = contar("SELECT COUNT(*) FROM sesion WHERE pendiente_envio = 1")
+    override suspend fun sesionesPendientesDeEnvio(pacienteId: Int): Int =
+        contar("SELECT COUNT(*) FROM sesion WHERE paciente_id = ? AND pendiente_envio = 1", pacienteId)
 
     // ------------------------------------------------------------ Mediciones con sensores
 
@@ -150,8 +156,8 @@ class AlmacenamientoSqlite(
         c.prepare(
             """
             INSERT INTO medicion_ejercicio (ejercicio_id, clave_dia, medido_en, repeticiones, repeticiones_objetivo,
-                angulo_maximo, angulo_objetivo, duracion_segundos, enviado, metodo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                angulo_maximo, angulo_objetivo, duracion_segundos, enviado, metodo, paciente_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent()
         ).use { st ->
             st.bindLong(1, m.idEjercicio.toLong())
@@ -164,6 +170,7 @@ class AlmacenamientoSqlite(
             st.bindLong(8, m.duracionSegundos.toLong())
             st.bindLong(9, if (m.enviado) 1L else 0L)
             st.bindText(10, m.metodo.name)
+            st.bindLong(11, m.pacienteId.toLong())
             st.step()
         }
         c.prepare("SELECT last_insert_rowid()").use { st ->
@@ -173,15 +180,17 @@ class AlmacenamientoSqlite(
     }
 
     /** Mediciones de un día; si un ejercicio se midió varias veces, la más reciente va primero. */
-    override suspend fun medicionesDelDia(claveDia: String): List<MedicionEjercicio> = bd.usar { c ->
-        c.prepare("SELECT * FROM medicion_ejercicio WHERE clave_dia = ? ORDER BY medido_en DESC, id DESC").use { st ->
-            st.bindText(1, claveDia)
+    override suspend fun medicionesDelDia(pacienteId: Int, claveDia: String): List<MedicionEjercicio> = bd.usar { c ->
+        c.prepare("SELECT * FROM medicion_ejercicio WHERE paciente_id = ? AND clave_dia = ? ORDER BY medido_en DESC, id DESC").use { st ->
+            st.bindLong(1, pacienteId.toLong())
+            st.bindText(2, claveDia)
             buildList { while (st.step()) add(st.aMedicion()) }
         }
     }
 
-    override suspend fun medicionesPendientes(): List<MedicionEjercicio> = bd.usar { c ->
-        c.prepare("SELECT * FROM medicion_ejercicio WHERE enviado = 0 ORDER BY id").use { st ->
+    override suspend fun medicionesPendientes(pacienteId: Int): List<MedicionEjercicio> = bd.usar { c ->
+        c.prepare("SELECT * FROM medicion_ejercicio WHERE paciente_id = ? AND enviado = 0 ORDER BY id").use { st ->
+            st.bindLong(1, pacienteId.toLong())
             buildList { while (st.step()) add(st.aMedicion()) }
         }
     }
@@ -194,15 +203,15 @@ class AlmacenamientoSqlite(
         Unit
     }
 
-    override suspend fun contarMediciones(): Int = contar("SELECT COUNT(*) FROM medicion_ejercicio")
+    override suspend fun contarMediciones(pacienteId: Int): Int = contar("SELECT COUNT(*) FROM medicion_ejercicio WHERE paciente_id = ?", pacienteId)
 
     // ------------------------------------------------------------ Pruebas de escaleras (barómetro)
 
     override suspend fun insertarPruebaEscaleras(p: PruebaEscaleras): Long = bd.usar { c ->
         c.prepare(
             """
-            INSERT INTO prueba_escaleras (clave_dia, medido_en, altura_subida_cm, pisos, escalones, pasos, duracion_segundos, enviado)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO prueba_escaleras (clave_dia, medido_en, altura_subida_cm, pisos, escalones, pasos, duracion_segundos, enviado, paciente_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent()
         ).use { st ->
             st.bindText(1, p.claveDia)
@@ -213,6 +222,7 @@ class AlmacenamientoSqlite(
             if (p.pasos != null) st.bindLong(6, p.pasos.toLong()) else st.bindNull(6)
             st.bindLong(7, p.duracionSegundos.toLong())
             st.bindLong(8, if (p.enviado) 1L else 0L)
+            st.bindLong(9, p.pacienteId.toLong())
             st.step()
         }
         c.prepare("SELECT last_insert_rowid()").use { st ->
@@ -222,15 +232,17 @@ class AlmacenamientoSqlite(
     }
 
     /** Las pruebas más recientes primero. */
-    override suspend fun pruebasEscaleras(limite: Int): List<PruebaEscaleras> = bd.usar { c ->
-        c.prepare("SELECT * FROM prueba_escaleras ORDER BY medido_en DESC, id DESC LIMIT ?").use { st ->
-            st.bindLong(1, limite.toLong())
+    override suspend fun pruebasEscaleras(pacienteId: Int, limite: Int): List<PruebaEscaleras> = bd.usar { c ->
+        c.prepare("SELECT * FROM prueba_escaleras WHERE paciente_id = ? ORDER BY medido_en DESC, id DESC LIMIT ?").use { st ->
+            st.bindLong(1, pacienteId.toLong())
+            st.bindLong(2, limite.toLong())
             buildList { while (st.step()) add(st.aPruebaEscaleras()) }
         }
     }
 
-    override suspend fun pruebasEscalerasPendientes(): List<PruebaEscaleras> = bd.usar { c ->
-        c.prepare("SELECT * FROM prueba_escaleras WHERE enviado = 0 ORDER BY id").use { st ->
+    override suspend fun pruebasEscalerasPendientes(pacienteId: Int): List<PruebaEscaleras> = bd.usar { c ->
+        c.prepare("SELECT * FROM prueba_escaleras WHERE paciente_id = ? AND enviado = 0 ORDER BY id").use { st ->
+            st.bindLong(1, pacienteId.toLong())
             buildList { while (st.step()) add(st.aPruebaEscaleras()) }
         }
     }
@@ -245,8 +257,9 @@ class AlmacenamientoSqlite(
 
     // ------------------------------------------------------------ Conversión de filas
 
-    private suspend fun contar(sql: String): Int = bd.usar { c ->
+    private suspend fun contar(sql: String, pacienteId: Int): Int = bd.usar { c ->
         c.prepare(sql).use { st ->
+            st.bindLong(1, pacienteId.toLong())
             st.step()
             st.getLong(0).toInt()
         }
@@ -279,6 +292,7 @@ class AlmacenamientoSqlite(
             } catch (_: Exception) {
                 emptyList()
             },
+            pacienteId = pacienteDe(columnas),
         )
     }
 
@@ -296,6 +310,7 @@ class AlmacenamientoSqlite(
             pasos = if (isNull(indicePasos)) null else getLong(indicePasos).toInt(),
             duracionSegundos = entero("duracion_segundos").toInt(),
             enviado = entero("enviado") == 1L,
+            pacienteId = pacienteDe(columnas),
         )
     }
 
@@ -317,6 +332,10 @@ class AlmacenamientoSqlite(
             metodo = columnas.indexOf("metodo").takeIf { it >= 0 && !isNull(it) }
                 ?.let { indice -> MetodoMedicion.entries.firstOrNull { it.name == getText(indice) } }
                 ?: MetodoMedicion.SENSORES,
+            pacienteId = pacienteDe(columnas),
         )
     }
+
+    private fun SQLiteStatement.pacienteDe(columnas: List<String>): Int =
+        columnas.indexOf("paciente_id").takeIf { it >= 0 && !isNull(it) }?.let { getLong(it).toInt() } ?: 0
 }
