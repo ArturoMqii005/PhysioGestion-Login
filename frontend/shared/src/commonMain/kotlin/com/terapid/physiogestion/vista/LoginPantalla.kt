@@ -90,7 +90,7 @@ fun LoginPantalla(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "Jesus Ernesto Romero Hernandez",
+                        "Luis Arturo Jiménez Morales",
                         style = MaterialTheme.typography.bodySmall,
                         color = ColoresPhysio.Lila,
                         modifier = Modifier.padding(top = 2.dp),
