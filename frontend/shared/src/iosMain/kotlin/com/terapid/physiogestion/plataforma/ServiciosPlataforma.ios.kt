@@ -37,5 +37,10 @@ private fun formatear(millis: Long, patron: String, idioma: String): String {
     return formato.stringFromDate(NSDate.dateWithTimeIntervalSince1970(millis / 1000.0))
 }
 
-/** El simulador de iOS comparte la red de la Mac, así que localhost llega al backend. */
-actual fun urlServidorPorDefecto(): String = "http://localhost:8080"
+/**
+ * iOS usa el backend de Railway también en las compilaciones de depuración: así la app
+ * funciona en un iPhone o en el simulador sin levantar el backend en la Mac. Para probar
+ * contra un backend local (el simulador ve a la Mac como localhost), se cambia en el login
+ * con «Servidor · Cambiar» a http://localhost:8080.
+ */
+actual fun urlServidorPorDefecto(): String = Entorno.URL_SERVIDOR_NUBE
