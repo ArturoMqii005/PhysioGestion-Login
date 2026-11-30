@@ -54,6 +54,8 @@ enum class TipoAviso {
     MENSAJE,
     /** Vinculación o revocación de un acompañante. */
     ACOMPANANTE,
+    /** Recepción registró o canceló un pago del paciente. */
+    PAGO,
 }
 
 @Serializable
@@ -70,6 +72,8 @@ data class Aviso(
     val pacienteId: Int? = null,
     val sesionId: Int? = null,
     val citaId: Int? = null,
+    /** 0 normal, 1 urgente (dolor alto), 2 muy urgente (dolor de 9 o 10). */
+    val prioridad: Int = 0,
 )
 
 /** Respuesta de GET /avisos: los más recientes primero. */

@@ -95,7 +95,7 @@ private fun ApplicationCall.idPaciente(): Int =
 /** Un paciente solo ve su rutina; el fisioterapeuta, la de sus pacientes. */
 private fun ApplicationCall.verificarRutina(usuario: UsuarioPublico, pacienteId: Int, clinica: ClinicaServicio) {
     if (usuario.rol == Rol.PACIENTE && usuario.pacienteId != pacienteId) throw AccesoDenegado("Solo puedes consultar tu propia rutina.")
-    if (usuario.rol == Rol.FISIOTERAPEUTA && pacienteId !in clinica.pacientesDe(usuario.id)) {
+    if (usuario.rol == Rol.FISIOTERAPEUTA && pacienteId !in clinica.pacientesAtendidos(usuario.id)) {
         throw AccesoDenegado("Ese paciente no está en tu seguimiento.")
     }
 }

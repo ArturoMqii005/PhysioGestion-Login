@@ -1,6 +1,11 @@
 package com.terapid.physiogestion.servicios
 
 import com.terapid.physiogestion.modelos.CitaSolicitud
+import com.terapid.physiogestion.modelos.CobroSolicitud
+import com.terapid.physiogestion.modelos.ConceptoSolicitud
+import com.terapid.physiogestion.modelos.EstadoCita
+import com.terapid.physiogestion.modelos.MetodoPago
+import com.terapid.physiogestion.modelos.PartePago
 import com.terapid.physiogestion.modelos.CrearSesionSolicitud
 import com.terapid.physiogestion.modelos.CuentaDemo
 import com.terapid.physiogestion.modelos.Dificultad
@@ -38,6 +43,7 @@ class DatosDemoServicio(
     private val recompensas: RecompensasServicio,
     private val seguimiento: SeguimientoClinicoServicio,
     private val acompanantes: AcompanantesServicio,
+    private val caja: CajaServicio? = null,
 ) {
     companion object {
         const val CONTRASENA = "Demo2026"
@@ -164,6 +170,10 @@ class DatosDemoServicio(
             }
         }
 
+        // Caja: citas de hoy por cobrar y cobros de los últimos días con distintas formas de pago.
+        // Va aparte para que también se agregue donde los datos ya estaban cargados.
+        caja?.let { c -> runCatching { cajaDemo(c, hoy, carlos, mariana) }.onFailure { log.info("Caja de demostración omitida: {}", it.message) } }
+
         pacientes.forEach { p -> cuentas.usuarios().firstOrNull { it.usuario == p.usuario }?.let { creadas += CuentaDemo(it.usuario, it.nombre, it.rol) } }
         cuentas.usuarios().firstOrNull { it.usuario == "acompanante" }?.let { creadas += CuentaDemo(it.usuario, it.nombre, it.rol) }
 
@@ -178,6 +188,43 @@ class DatosDemoServicio(
     }
 
     private fun cuenta(usuario: String): UsuarioPublico? = cuentas.usuarios().firstOrNull { it.usuario == usuario }?.aPublico()
+
+    private fun cajaDemo(caja: CajaServicio, hoy: LocalDate, carlos: UsuarioPublico, mariana: UsuarioPublico) {
+        if (caja.hayPagos()) return
+        val recepcion = cuenta("recepcion") ?: cuentas.usuarios().firstOrNull { it.rol == Rol.RECEPCIONISTA || it.rol == Rol.ADMINISTRADOR }?.aPublico() ?: return
+        val id = { usuario: String -> cuenta(usuario)?.pacienteId }
+        val sesion = caja.servicios().first { it.nombre == "Sesión de fisioterapia" }.id
+        val valoracion = caja.servicios().first { it.nombre == "Valoración de avance" }.id
+        val paquete5 = caja.servicios().first { it.nombre == "Paquete de 5 sesiones" }.id
+        val deportiva = caja.servicios().first { it.nombre == "Sesión de rehabilitación deportiva" }.id
+        val electro = caja.servicios().first { it.nombre.startsWith("Electroterapia") }.id
+
+        // Citas de hoy: la de Lucía ya se cobró; las demás aparecen en «Por cobrar».
+        val luciaHoy = id("lucia.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "09:00", "Sesión de rehabilitación", EstadoCita.ATENDIDA) }
+        id("rosa.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "12:00", "Valoración de avance", EstadoCita.CONFIRMADA) }
+        id("miguel.demo")?.let { clinica.citaDemo(it, mariana.id, hoy, "13:00", "Sesión de rehabilitación", EstadoCita.CONFIRMADA) }
+        id("patricia.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "18:00", "Sesión de rehabilitación", EstadoCita.PENDIENTE) }
+
+        fun cobro(usuario: String, dias: Long, hora: String, conceptos: List<ConceptoSolicitud>, partes: List<PartePago>, citaId: Int? = null, descuento: Long = 0, motivo: String? = null) {
+            val pid = id(usuario) ?: return
+            caja.pagoDemo(CobroSolicitud(pid, citaId = citaId, conceptos = conceptos, descuento = descuento, motivoDescuento = motivo, partes = partes), recepcion, hoy.minusDays(dias).atTime(java.time.LocalTime.parse(hora)))
+        }
+        val una = { sv: Int -> listOf(ConceptoSolicitud(sv)) }
+        cobro("lucia.demo", 0, "09:55", una(deportiva), listOf(PartePago(MetodoPago.EFECTIVO, 65_000, recibido = 70_000)), citaId = luciaHoy?.id)
+        cobro("rosa.demo", 2, "12:50", listOf(ConceptoSolicitud(sesion), ConceptoSolicitud(electro)),
+            listOf(PartePago(MetodoPago.TARJETA_DEBITO, 80_000, ultimos4 = "4821", autorizacion = "A73912", terminal = "Clip")))
+        cobro("miguel.demo", 3, "11:40", una(paquete5),
+            listOf(PartePago(MetodoPago.TARJETA_CREDITO, 250_000, ultimos4 = "1093", autorizacion = "882140", meses = 3, terminal = "Mercado Pago Point")))
+        cobro("daniel.demo", 4, "10:15", una(valoracion),
+            listOf(PartePago(MetodoPago.ASEGURADORA, 45_000, referencia = "GMM-55129-04", institucion = "GNP Seguros")))
+        cobro("patricia.demo", 5, "17:45", una(sesion),
+            listOf(PartePago(MetodoPago.TRANSFERENCIA, 55_000, referencia = "MBAN01002611250042", institucion = "BBVA")))
+        cobro("paciente", 6, "18:10", una(sesion),
+            listOf(PartePago(MetodoPago.PAGO_QR, 49_500, referencia = "CODI-7781203", institucion = "CoDi")),
+            descuento = 5_500, motivo = "Premio canjeado: 10 % de descuento")
+        cobro("lucia.demo", 7, "09:50", listOf(ConceptoSolicitud(deportiva, cantidad = 2)),
+            listOf(PartePago(MetodoPago.EFECTIVO, 30_000, recibido = 30_000), PartePago(MetodoPago.TARJETA_DEBITO, 100_000, ultimos4 = "7730", autorizacion = "B10442", terminal = "Clip")))
+    }
 
     private fun sesionesDe(pacienteId: Int, rutina: Rutina, p: PacienteDemo, hoy: LocalDate): Int {
         var n = 0

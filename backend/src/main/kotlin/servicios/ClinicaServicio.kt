@@ -130,9 +130,24 @@ class ClinicaServicio(
     /** Pacientes que atiende el fisioterapeuta [fisioId]. */
     fun pacientesDe(fisioId: Int): Set<Int> = asignaciones.values.filter { it.fisioterapeutaId == fisioId }.map { it.pacienteId }.toSet()
 
-    /** Pacientes que el usuario puede consultar: el fisioterapeuta, solo los suyos; recepción y administración, todos. */
+    /**
+     * Pacientes que atiende el fisioterapeuta: los asignados a él y los que tienen una cita
+     * con él (de 60 días atrás a 60 días adelante, sin contar las canceladas). Así encuentra
+     * en su lista a quien va a atender aunque su seguimiento lo lleve otro fisioterapeuta.
+     */
+    fun pacientesAtendidos(fisioId: Int): Set<Int> {
+        val hoy = hoy()
+        val desde = hoy.minusDays(60).toString()
+        val hasta = hoy.plusDays(60).toString()
+        val conCita = citas.values.filter {
+            it.fisioterapeutaId == fisioId && it.pacienteId != null && it.estado != EstadoCita.CANCELADA && it.fecha in desde..hasta
+        }.mapNotNull { it.pacienteId }
+        return pacientesDe(fisioId) + conCita
+    }
+
+    /** Pacientes que el usuario puede consultar: el fisioterapeuta, los que atiende; recepción y administración, todos. */
     fun pacientesVisibles(usuario: UsuarioPublico): List<PacienteConocido> = when (usuario.rol) {
-        Rol.FISIOTERAPEUTA -> pacientesConocidos().filter { it.pacienteId in pacientesDe(usuario.id) }
+        Rol.FISIOTERAPEUTA -> pacientesAtendidos(usuario.id).let { suyos -> pacientesConocidos().filter { it.pacienteId in suyos } }
         Rol.ADMINISTRADOR, Rol.RECEPCIONISTA -> pacientesConocidos()
         Rol.PACIENTE -> pacientesConocidos().filter { it.pacienteId == usuario.pacienteId }
         // El acompañante consulta lo autorizado con /acompanante, no la ficha clínica.
@@ -226,6 +241,31 @@ class ClinicaServicio(
     }
 
     fun cita(id: Int): Cita = citas[id] ?: throw NotFoundException("La cita $id no existe.")
+
+    /** Todas las citas de un día, por hora (para la caja). */
+    fun citasDelDia(fecha: LocalDate): List<Cita> = citas.values.filter { it.fecha == fecha.toString() }.sortedBy { it.hora }
+
+    /** La cita, o null si no existe (para describir la bitácora). */
+    fun citaONula(id: Int): Cita? = citas[id]
+
+    /**
+     * Datos de demostración: una cita de hoy aunque la hora ya haya pasado, sin avisos.
+     * No hace nada si el paciente ya tiene una cita ese día.
+     */
+    fun citaDemo(pacienteId: Int, fisioId: Int, fecha: LocalDate, hora: String, motivo: String, estado: EstadoCita): Cita? = synchronized(this) {
+        if (citas.values.any { it.pacienteId == pacienteId && it.fecha == fecha.toString() }) return null
+        val f = fisio(fisioId)
+        val c = Cita(
+            id = (citas.keys.maxOrNull() ?: 0) + 1, hora = hora, paciente = paciente(pacienteId).nombre,
+            fisioterapeutaId = f.id, fisioterapeuta = f.nombre, motivo = motivo, estado = estado,
+            fecha = fecha.toString(), pacienteId = pacienteId, duracionMinutos = 50,
+        )
+        guardarCita(c)
+        c
+    }
+
+    /** Nombre del paciente de una solicitud de cambio de cita (para la bitácora). */
+    fun pacienteDeSolicitud(id: Int): String? = solicitudes[id]?.paciente
 
     fun agendar(s: CitaSolicitud): Cita {
         val nombre = s.paciente.trim().replace(Regex("\\s+"), " ")

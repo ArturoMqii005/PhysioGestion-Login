@@ -111,13 +111,7 @@ class SeguimientoClinicoServicio(
         colDolor.guardar(r)
         val umbral = clinica.rutinaDe(pacienteId)?.umbralDolor ?: 7
         if (avisar && s.nivel >= umbral) {
-            clinica.asignacionDe(pacienteId)?.fisioterapeutaId?.let {
-                avisos.aviso(
-                    it, TipoAviso.DOLOR_ALTO, "Dolor alto fuera de sesión: ${paciente.nombre}",
-                    "Registró ${s.nivel}/10${zona?.let { z -> " en $z" } ?: ""} (su límite es $umbral).${nota?.let { n -> " «$n»" } ?: ""}",
-                    pacienteId,
-                )
-            }
+            avisos.dolorFueraDeSesion(pacienteId, paciente.nombre, s.nivel, umbral, zona, nota, clinica.asignacionDe(pacienteId)?.fisioterapeutaId)
         }
         return r
     }

@@ -172,7 +172,11 @@ class BitacoraServicio(
             agente.contains("Mozilla", ignoreCase = true) -> "web"
             else -> "otro"
         }
-        val e = EntradaBitacora(siguiente.getAndIncrement(), reloj.millis(), usuario?.id, usuario?.usuario, metodo, ruta.take(200), estado, origen.take(60), cliente)
+        val e = EntradaBitacora(
+            siguiente.getAndIncrement(), reloj.millis(), usuario?.id, usuario?.usuario, metodo,
+            DescriptorBitacora.ocultarRuta(ruta).take(200), estado, origen.take(60), cliente,
+            nombre = usuario?.nombre, rol = usuario?.rol,
+        )
         entradas[e.id] = e
         runCatching { col.guardar(e) }
         // Conserva las más recientes.
@@ -184,6 +188,10 @@ class BitacoraServicio(
         }
     }
 
+    /** Lo conecta Application: busca los nombres de pacientes, citas, premios y cobros. */
+    var descriptor: DescriptorBitacora? = null
+
     fun listar(usuarioId: Int? = null, limite: Int = 200): List<EntradaBitacora> =
         entradas.values.filter { usuarioId == null || it.usuarioId == usuarioId }.sortedByDescending { it.id }.take(limite.coerceIn(1, 1000))
+            .map { e -> descriptor?.let { d -> runCatching { d.describir(e) }.getOrNull() } ?: e }
 }

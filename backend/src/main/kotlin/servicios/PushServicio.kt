@@ -46,14 +46,29 @@ class PushServicio(
         const val MAXIMO_POR_USUARIO = 5
         private val PLATAFORMAS = setOf("ANDROID", "IOS", "ESCRITORIO")
 
+        /** Huella SHA-256 (64 caracteres hexadecimales) del token: id del documento en la base de datos. */
+        fun idDocumento(token: String): String =
+            java.security.MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).joinToString("") { "%02x".format(it) }
+
         fun prefijoDesdeEntorno(): String =
             System.getenv("PREFIJO_TEMAS")?.filter { it.isLetterOrDigit() || it == '-' }?.takeIf { it.isNotEmpty() }
                 ?: if (System.getenv("RAILWAY_ENVIRONMENT_NAME") == "production") "prod" else "dev"
     }
 
     private val log = LoggerFactory.getLogger("Push")
-    private val col = Coleccion(almacen, "dispositivos", Dispositivo.serializer(), json) { it.token }
-    private val dispositivos = ConcurrentHashMap<String, Dispositivo>().apply { col.cargar().forEach { put(it.token, it) } }
+    // El id del documento es la huella SHA-256 del token: los tokens de FCM miden ~160
+    // caracteres y la columna id de la base de datos admite 120 (antes no se guardaban y
+    // al cerrar sesión respondía 500).
+    private val col = Coleccion(almacen, "dispositivos", Dispositivo.serializer(), json) { idDocumento(it.token) }
+    private val dispositivos = ConcurrentHashMap<String, Dispositivo>().apply {
+        col.cargar().groupBy { it.token }.forEach { (token, copias) ->
+            put(token, copias.maxWith(compareBy<Dispositivo>({ it.ultimoUso }, { !it.activo })))
+        }
+        // Filas de la versión anterior (id = token corto): se pasan al id nuevo.
+        values.filter { it.token.length <= 120 }.forEach { d ->
+            runCatching { col.borrar(d.token); col.guardar(d) }
+        }
+    }
 
     val configurado: Boolean get() = enviador.configurado
 
@@ -105,9 +120,9 @@ class PushServicio(
         return DispositivoRegistrado(temas, nuevo = !conocido)
     }
 
-    /** Cierre de sesión: el teléfono deja de recibir push de esa cuenta. */
+    /** Cierre de sesión: el teléfono deja de recibir push de esa cuenta. Un token desconocido no es error. */
     fun quitar(usuario: UsuarioPublico, token: String): Boolean {
-        val d = dispositivos[token]?.takeIf { it.usuarioId == usuario.id && it.activo } ?: return false
+        val d = dispositivos[token.trim()]?.takeIf { it.usuarioId == usuario.id && it.activo } ?: return false
         desactivar(d.token)
         return true
     }
@@ -122,6 +137,8 @@ class PushServicio(
         val datos = buildMap {
             put("tipo", aviso.tipo.name)
             put("avisoId", aviso.id.toString())
+            // 1 = urgente, 2 = muy urgente (dolor muy alto): la app usa el canal de alarma.
+            if (aviso.prioridad > 0) put("prioridad", aviso.prioridad.toString())
             // Los avisos de seguridad llevan el texto: la sesión de ese teléfono puede estar
             // cerrada (cambio de contraseña) y la app no podría pedirlo. No traen datos de salud.
             if (aviso.tipo == TipoAviso.SEGURIDAD) {
@@ -147,7 +164,8 @@ class PushServicio(
 
     private fun guardar(d: Dispositivo) {
         dispositivos[d.token] = d
-        col.guardar(d)
+        // Si la base de datos falla, el teléfono sigue registrado en memoria: la push llega igual.
+        runCatching { col.guardar(d) }.onFailure { log.warn("No se pudo guardar el dispositivo: {}", it.message) }
     }
 
     private fun desactivar(token: String) {
