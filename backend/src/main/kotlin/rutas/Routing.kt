@@ -80,6 +80,11 @@ fun Application.configureRouting(
             // El navegador solo ejecuta el WebAssembly si llega con este tipo.
             contentType { url -> if (url.path.endsWith(".wasm")) ContentType("application", "wasm") else null }
         }
+        // VIDEOS TUTORIALES de los ejercicios (resources/videos). Públicos como la página web:
+        // los ve el paciente antes de hacer el ejercicio. El navegador los pide por partes (Range).
+        staticResources("/videos", "videos") {
+            cacheControl { listOf(CacheControl.MaxAge(maxAgeSeconds = 86_400)) }
+        }
         route("/api/v1") {
             rutasSalud(baseDatos, push.configurado)
             rutasAutenticacion(autenticacion)

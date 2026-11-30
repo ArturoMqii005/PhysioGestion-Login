@@ -127,5 +127,18 @@
     "repeticiones": 1,
     "descansoSegundos": 20,
     "zonaCorporal": "Tobillo"
+  },
+  {
+    "id": 13,
+    "nombre": "Movilidad de hombro con bastón",
+    "indicaciones": "De pie, toma un bastón o palo de escoba con las dos manos. Llévalo hacia un lado, en diagonal hacia arriba y por detrás de la espalda, sin forzar el hombro. Mira el video antes de empezar.",
+    "series": 2,
+    "repeticiones": 10,
+    "descansoSegundos": 30,
+    "zonaCorporal": "Hombro",
+    "video": "/videos/movilidad-hombro-baston.mp4",
+    "portadaVideo": "/videos/movilidad-hombro-baston.jpg",
+    "creditoVideo": "Video del Ft. Gabriel, usado con su permiso",
+    "duracionVideoSegundos": 57
   }
 ]

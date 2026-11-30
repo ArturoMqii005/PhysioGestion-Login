@@ -31,11 +31,13 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
@@ -209,5 +211,20 @@ class FuncionesExtraTest {
         assertEquals("recepcion", entrada.usuario)
         assertEquals(200, entrada.estado)
         assertTrue(bitacora.none { r.contrasenaTemporal in it.ruta })
+    }
+
+    @Test
+    fun `el video tutorial se sirve por partes y llega en la rutina de Miguel`() = testApplication {
+        val c = arrancar()
+        val parte = c.get("/videos/movilidad-hombro-baston.mp4") { header(HttpHeaders.Range, "bytes=0-99") }
+        assertEquals(HttpStatusCode.PartialContent, parte.status)
+        assertEquals("video/mp4", parte.headers[HttpHeaders.ContentType]?.substringBefore(';'))
+        assertEquals(100, parte.body<ByteArray>().size)
+
+        c.enviar("/admin/datos-demo", null, c.token("admin", "Admin2026"))
+        val miguel = c.entrar("miguel.demo", "Demo2026").body<LoginRespuesta>()
+        val rutina = c.get("/api/v1/pacientes/${miguel.usuario.pacienteId}/rutina") { bearerAuth(miguel.token) }.bodyAsText()
+        assertTrue("/videos/movilidad-hombro-baston.mp4" in rutina, rutina.take(400))
+        assertTrue("usado con su permiso" in rutina)
     }
 }

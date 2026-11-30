@@ -18,6 +18,13 @@ data class Ejercicio(
     val medibleConSensores: Boolean = false,
     /** true si el ejercicio admite verificación visual con la cámara (RFN-27). */
     val admiteVerificacionPorCamara: Boolean = false,
+    /** Video tutorial (ruta en este servidor, «/videos/...mp4»); null si el ejercicio no tiene. */
+    val video: String? = null,
+    /** Imagen de portada del video (se ve antes de reproducirlo). */
+    val portadaVideo: String? = null,
+    /** Quién hizo el video y con qué permiso; se muestra junto al video. */
+    val creditoVideo: String? = null,
+    val duracionVideoSegundos: Int? = null,
 )
 
 /** Rutina vigente de un paciente (resources/datos/rutinas.json). */

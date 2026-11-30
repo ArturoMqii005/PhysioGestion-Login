@@ -7,7 +7,10 @@ import io.ktor.server.application.install
 import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.plugins.compression.gzip
 import io.ktor.server.plugins.compression.minimumSize
+import io.ktor.server.plugins.compression.excludeContentType
+import io.ktor.http.ContentType
 import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.server.plugins.partialcontent.PartialContent
 
 /**
  * CORS: permite que una versión web de la app consuma esta API (SRV-04).
@@ -22,8 +25,13 @@ fun Application.configureHttp(origenes: List<String> = origenesPermitidos()) {
     install(Compression) {
         gzip {
             minimumSize(1024)
+            // Los videos ya vienen comprimidos y se piden por partes (Range) para adelantarlos.
+            excludeContentType(ContentType.Video.Any)
         }
     }
+    // PARTES DE UN ARCHIVO (Range): Safari y el iPhone solo reproducen un video si el
+    // servidor lo entrega por partes; también permite adelantar sin bajarlo completo.
+    install(PartialContent)
     install(CORS) {
         allowMethod(HttpMethod.Options)
         allowMethod(HttpMethod.Post)

@@ -104,6 +104,8 @@ el código de 6 dígitos aparece en el registro del servidor (`railway logs`).
 |**Bitácora**: cada operación que cambia datos (quién, cuándo, qué, desde dónde y si fue app o web), sin guardar contraseñas ni datos de salud|Administración|`plugins/Bitacora.kt` · `BitacoraPantalla`|
 |**Recuperar la cuenta sin correo**: mientras la clínica no tenga proveedor de correo, el registro queda listo sin código y recepción o administración dan una **contraseña temporal** (al entrar se pide cambiarla)|Todos|`restablecerPorPersonal` · ficha del paciente · Usuarios|
 |**Datos de demostración**: botón en Administración que agrega 5 pacientes con 2 semanas de sesiones, citas, mensajes, dolor, canjes y un acompañante (no borra nada y no se repite)|Administración|`DatosDemoServicio`|
+|**Videos tutoriales**: un ejercicio del catálogo puede llevar video («Ver cómo se hace»). Se reproduce dentro de la app en Android y en la web; en iOS y escritorio lo abre el reproductor del sistema. Ejemplo: «Movilidad de hombro con bastón» (video del Ft. Gabriel, usado con su permiso), en la rutina de `miguel.demo`|Paciente|`resources/videos` · `VideoTutorial` · `ReproductorVideo`|
+|**Web a pantalla completa**: en una computadora las tarjetas se acomodan en columnas, la portada no se estira y la agenda del fisioterapeuta, la ficha y el perfil van en dos columnas; en el teléfono todo queda igual|Todos|`ListaAdaptable` · `DosColumnas` · `Centrado`|
 |**iOS**: la app se compila en una Mac de GitHub (flujo `iOS`) y deja la app del simulador como artefacto; en el iPhone, la web funciona en Safari|—|`.github/workflows/ios.yml`|
 
 **Cuentas de demostración** (después de tocar «Cargar datos de demostración» como `admin`; todas con la contraseña `Demo2026`):
