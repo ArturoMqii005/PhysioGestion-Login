@@ -98,7 +98,8 @@ class CajaViewModel(
     }
 
     fun cargar() {
-        val fecha = _estado.value.fecha
+        // «Hoy» lo decide el servidor (hora de la clínica), por si el teléfono tiene otra zona horaria.
+        val fecha = _estado.value.fecha.takeIf { it != _estado.value.hoy }
         _estado.update { it.copy(cargando = it.corte == null, error = null) }
         probar({ m -> _estado.update { it.copy(cargando = false, error = m) } }) {
             val porCobrar = caja.porCobrar(fecha)
@@ -294,7 +295,10 @@ class NuevoCobroViewModel(
         probar({ m -> _estado.update { it.copy(cargando = false, error = m) } }) {
             val servicios = caja.servicios()
             val pacientes = runCatching { clinica.pacientes() }.getOrDefault(emptyList())
-            val pendiente = citaId?.let { id -> caja.porCobrar().firstOrNull { it.cita.id == id } }
+            // La cita se busca en «hoy» de la clínica y, si el teléfono tiene otra zona horaria, en su «hoy».
+            val pendiente = citaId?.let { id ->
+                caja.porCobrar().firstOrNull { it.cita.id == id } ?: caja.porCobrar(hoy()).firstOrNull { it.cita.id == id }
+            }
             _estado.update { e ->
                 var nuevo = e.copy(cargando = false, servicios = servicios, pacientes = pacientes)
                 if (pendiente != null) {
@@ -458,7 +462,7 @@ class MisPagosViewModel(private val caja: CajaRepositorio) : ViewModel() {
 data class SeguimientoPeriodoUiState(
     val cargando: Boolean = true,
     val error: String? = null,
-    val periodo: PeriodoSeguimiento = PeriodoSeguimiento.SEMANA,
+    val periodo: PeriodoSeguimiento = PeriodoSeguimiento.MES,
     val fecha: String? = null,
     val datos: SeguimientoPeriodo? = null,
 )

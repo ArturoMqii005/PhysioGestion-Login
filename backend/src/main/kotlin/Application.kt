@@ -119,6 +119,7 @@ fun Application.modulo(
         override fun solicitud(id: Int) = clinica.pacienteDeSolicitud(id)
         override fun pago(id: Int) = caja.descripcionPago(id)
         override fun servicio(id: Int) = caja.nombreServicio(id)
+        override fun pagoRegistrado(usuarioId: Int?, momento: Long) = caja.cobroDe(usuarioId, momento)
     })
     // Cada aviso sale como push y, si es de citas, también le llega al acompañante del paciente.
     avisos.alCrear = { aviso ->

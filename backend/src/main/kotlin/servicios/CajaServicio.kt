@@ -335,6 +335,12 @@ class CajaServicio(
 
     fun descripcionPago(id: Int): String? = pagos[id]?.let { "el cobro ${it.folio} de ${it.paciente} (${pesos(it.total)})" }
 
+    /** El cobro que hizo esa persona en ese momento (para la bitácora). */
+    fun cobroDe(usuarioId: Int?, momento: Long): String? = pagos.values
+        .filter { it.cobradoPorId == usuarioId && kotlin.math.abs(it.creado - momento) <= 5_000 }
+        .minByOrNull { kotlin.math.abs(it.creado - momento) }
+        ?.let { descripcionPago(it.id) }
+
     fun pagoDeCita(citaId: Int): Pago? = pagos.values.firstOrNull { it.citaId == citaId && it.estado == EstadoPago.PAGADO }
 
     /** Cobros de un día (más recientes primero); opcionalmente de un paciente. */
@@ -343,7 +349,7 @@ class CajaServicio(
             .sortedByDescending { it.id }
 
     /** Todos los cobros de un paciente (para él y para recepción). */
-    fun pagosDe(pacienteId: Int): List<Pago> = pagos.values.filter { it.pacienteId == pacienteId }.sortedByDescending { it.id }
+    fun pagosDe(pacienteId: Int): List<Pago> = pagos.values.filter { it.pacienteId == pacienteId }.sortedWith(compareByDescending<Pago> { it.fecha }.thenByDescending { it.id })
 
     /** Búsqueda por folio o por nombre (sin importar acentos). */
     fun buscar(texto: String, limite: Int = 50): List<Pago> {
@@ -353,7 +359,7 @@ class CajaServicio(
         return pagos.values.filter { p ->
             val donde = sinAcentos("${p.folio} ${p.paciente}")
             palabras.all { donde.contains(it) }
-        }.sortedByDescending { it.id }.take(limite)
+        }.sortedWith(compareByDescending<Pago> { it.fecha }.thenByDescending { it.id }).take(limite)
     }
 
     fun corte(fecha: LocalDate): CorteCaja {

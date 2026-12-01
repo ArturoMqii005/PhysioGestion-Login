@@ -27,6 +27,8 @@ class DescriptorBitacora(private val nombres: Nombres) {
         fun solicitud(id: Int): String?
         fun pago(id: Int): String?
         fun servicio(id: Int): String?
+        /** El cobro que registró [usuarioId] en ese momento (la ruta POST /caja/pagos no lleva id). */
+        fun pagoRegistrado(usuarioId: Int?, momento: Long): String? = null
     }
 
     /** Frase en pasado (se hizo) y en infinitivo (para «Intentó …» / «No se pudo …»). */
@@ -151,7 +153,10 @@ class DescriptorBitacora(private val nombres: Nombres) {
             s.size == 2 && s[0] == "acompanantes" -> Accion("CUENTAS", "Le quitó el acceso a un acompañante", "quitarle el acceso a un acompañante")
 
             // ---------------------------------------------------------------- Caja
-            ruta == "caja/pagos" -> Accion("PAGOS", "Registró un cobro", "registrar un cobro")
+            ruta == "caja/pagos" -> {
+                val p = nombres.pagoRegistrado(e.usuarioId, e.fecha)
+                Accion("PAGOS", p?.let { "Registró $it" } ?: "Registró un cobro", "registrar un cobro")
+            }
             s.size == 4 && s[0] == "caja" && s[1] == "pagos" && s[3] == "cancelar" -> {
                 val p = de(id(2)?.let(nombres::pago), "un cobro")
                 Accion("PAGOS", "Canceló $p", "cancelar $p")

@@ -13,7 +13,7 @@ actual object Plataforma {
         get() = "Web · ${nombreNavegador(agenteDelNavegador())}"
 
     actual val versionApp: String
-        get() = "1.7.0"
+        get() = "1.8.0"
 }
 
 /** "Mozilla/5.0 ... Chrome/142.0 Safari/537.36" -> "Chrome". */

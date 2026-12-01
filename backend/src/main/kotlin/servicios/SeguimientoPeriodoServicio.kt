@@ -74,7 +74,7 @@ class SeguimientoPeriodoServicio(
             sesionesEnRojo = enRojo,
             reportesDolor = dolorExtra.size,
             dolorMaximo = dolorMaximo,
-            resumen = resumen(periodo, desde, hasta, delPeriodo.size, diasActivos, diasDelPeriodo, cumplimiento, antes, despues, enRojo, dolorExtra.size, paraPaciente),
+            resumen = resumen(periodo, desde, !hoy.isBefore(desde) && !hoy.isAfter(hasta), delPeriodo.size, diasActivos, diasDelPeriodo, cumplimiento, antes, despues, enRojo, dolorExtra.size, paraPaciente),
             barras = barras(periodo, desde, hasta, delPeriodo),
             sesionesDelPeriodo = if (periodo == PeriodoSeguimiento.DIA || periodo == PeriodoSeguimiento.SEMANA) delPeriodo.sortedByDescending { it.fechaHoraInicio }.take(20) else emptyList(),
         )
@@ -130,14 +130,15 @@ class SeguimientoPeriodoServicio(
     }
 
     private fun resumen(
-        p: PeriodoSeguimiento, desde: LocalDate, hasta: LocalDate, n: Int, dias: Int, diasPeriodo: Int,
+        p: PeriodoSeguimiento, desde: LocalDate, actual: Boolean, n: Int, dias: Int, diasPeriodo: Int,
         cumplimiento: Int?, antes: Double?, despues: Double?, enRojo: Int, reportes: Int, paraPaciente: Boolean,
     ): String {
+        // «Hoy», «Esta semana»… si el periodo es el actual; si no, «Ese día», «En octubre»…
         val cuando = when (p) {
-            PeriodoSeguimiento.DIA -> "Ese día"
-            PeriodoSeguimiento.SEMANA -> "Esa semana"
-            PeriodoSeguimiento.MES -> "En ${mes(desde)}"
-            PeriodoSeguimiento.ANIO -> "En ${desde.year}"
+            PeriodoSeguimiento.DIA -> if (actual) "Hoy" else "Ese día"
+            PeriodoSeguimiento.SEMANA -> if (actual) "Esta semana" else "Esa semana"
+            PeriodoSeguimiento.MES -> if (actual) "Este mes" else "En ${mes(desde)}"
+            PeriodoSeguimiento.ANIO -> if (actual) "Este año" else "En ${desde.year}"
         }
         val hizo = if (paraPaciente) "hiciste" else "hizo"
         if (n == 0) {

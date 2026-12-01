@@ -203,6 +203,10 @@ class Version18Test {
         val texto = recibo.bodyAsText()
         assertTrue("TOTAL" in texto && "$700.00" in texto && "•••• 4242" in texto && "3 MSI" in texto && "cambio $200.00" in texto, texto)
 
+        // En la bitácora se lee qué se cobró y a quién.
+        val registro = c.leer<List<EntradaBitacora>>("/bitacora", c.token("admin", "Admin2026")).first { it.ruta == "/api/v1/caja/pagos" }
+        assertEquals("Registró el cobro F-000001 de Jorge Ramírez Cruz ($700.00)", registro.descripcion)
+
         val corte = c.leer<CorteCaja>("/caja/corte?fecha=2026-11-04", recepcion)
         assertEquals(1, corte.operaciones)
         assertEquals(70_000, corte.total)
@@ -273,7 +277,10 @@ class Version18Test {
         assertTrue(mes.sesiones >= 2)
         assertNull(mes.siguiente) // diciembre todavía no llega
         assertEquals("2026-10-01", mes.anterior)
-        assertTrue(mes.resumen.startsWith("En noviembre hizo su rutina"), mes.resumen)
+        assertTrue(mes.resumen.startsWith("Este mes hizo su rutina"), mes.resumen)
+        val octubre = c.leer<SeguimientoPeriodo>("/pacientes/1/seguimiento?periodo=MES&fecha=2026-10-15", fisio)
+        assertTrue(octubre.resumen.startsWith("En octubre"), octubre.resumen)
+        assertEquals("2026-11-01", octubre.siguiente)
 
         val dia = c.leer<SeguimientoPeriodo>("/seguimiento?periodo=DIA&fecha=2026-11-04", paciente)
         assertEquals(2, dia.sesiones)
