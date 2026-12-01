@@ -143,6 +143,14 @@ fun LoginPantalla(
                         habilitado = !estado.cargando,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
+
+                        Text(
+                            "Johan Dereck Cabañas Salazar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ColoresPhysio.Lila,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                 }
 
                 // Registro del paciente nuevo con el código de invitación (USR-01).
