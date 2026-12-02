@@ -1,6 +1,4 @@
-
-<!-- Comentario de prueba: logo de Compose Multiplatform - PhysioGestion -->
-    <!-- Segundo comentario de prueba: despliegue de PhysioGestion en Railway -->
+<vector
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="450dp"

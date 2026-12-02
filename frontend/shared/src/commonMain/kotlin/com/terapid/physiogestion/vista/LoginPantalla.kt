@@ -151,6 +151,13 @@ fun LoginPantalla(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Text(
+                            "Sebastián Banda Pasquel",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ColoresPhysio.Lila,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                 }
 
                 // Registro del paciente nuevo con el código de invitación (USR-01).
