@@ -151,13 +151,6 @@ fun LoginPantalla(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Text(
-                            "Sebastián Banda Pasquel",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ColoresPhysio.Lila,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                 }
 
                 // Registro del paciente nuevo con el código de invitación (USR-01).
@@ -173,6 +166,13 @@ fun LoginPantalla(
                         enabled = !estado.cargando,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) { Text("Crear mi cuenta") }
+                    Text(
+                        "Sebastian Banda Pasquel",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ColoresPhysio.Lila,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
                 // Servidor (etapa local): permite apuntar a la IP de la computadora desde un celular físico.
