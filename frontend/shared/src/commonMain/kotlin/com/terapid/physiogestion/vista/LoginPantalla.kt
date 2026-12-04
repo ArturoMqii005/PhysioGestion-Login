@@ -89,6 +89,12 @@ fun LoginPantalla(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text(
+                        "Luis Arturo Jiménez Morales",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ColoresPhysio.Lila,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
 
                 TarjetaPhysio {
@@ -137,6 +143,14 @@ fun LoginPantalla(
                         habilitado = !estado.cargando,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
+
+                        Text(
+                            "Johan Dereck Cabañas Salazar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ColoresPhysio.Lila,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                 }
 
                 // Registro del paciente nuevo con el código de invitación (USR-01).
@@ -152,6 +166,7 @@ fun LoginPantalla(
                         enabled = !estado.cargando,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) { Text("Crear mi cuenta") }
+
                 }
 
                 // Servidor (etapa local): permite apuntar a la IP de la computadora desde un celular físico.
@@ -172,6 +187,14 @@ fun LoginPantalla(
                         textAlign = TextAlign.Center,
                     )
                 }
+                Text(
+                    "Sebastián Banda Pasquel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ColoresPhysio.Lila,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
 
                 // Dato de las variables de entorno: solo aparece fuera de producción.
                 if (Entorno.registroActivo) {
