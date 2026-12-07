@@ -49,6 +49,7 @@ fun PerfilPantalla(
     alCambiarContrasena: () -> Unit = {},
     alAbrirAcompanantes: (() -> Unit)? = null,
     exportar: com.terapid.physiogestion.viewmodel.ExportarHistorialViewModel? = null,
+    alAbrirPagos: (() -> Unit)? = null,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val exportacion = exportar?.estado?.collectAsStateWithLifecycle()?.value
@@ -73,6 +74,15 @@ fun PerfilPantalla(
 
             if (alAbrirAcompanantes != null || exportar != null) {
                 Seccion("Mi información") {
+                    if (alAbrirPagos != null) {
+                        Text("Mis pagos")
+                        Text(
+                            "Lo que has pagado en la clínica y tus recibos.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = alAbrirPagos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis pagos y recibos") }
+                    }
                     if (alAbrirAcompanantes != null) {
                         Text("Acompañantes")
                         Text(

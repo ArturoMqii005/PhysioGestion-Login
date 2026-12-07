@@ -38,11 +38,11 @@ class AlmacenamientoEnMemoria : AlmacenamientoLocal {
         return id
     }
 
-    override suspend fun listarSesiones(limite: Int): List<RegistroSesion> =
-        sesiones.sortedWith(compareByDescending<RegistroSesion> { it.finMillis }.thenByDescending { it.id }).take(limite)
+    override suspend fun listarSesiones(pacienteId: Int, limite: Int): List<RegistroSesion> =
+        sesiones.filter { it.pacienteId == pacienteId }.sortedWith(compareByDescending<RegistroSesion> { it.finMillis }.thenByDescending { it.id }).take(limite)
 
-    override suspend fun sesionesPendientes(): List<RegistroSesion> =
-        sesiones.filter { it.pendienteEnvio }.sortedBy { it.id }
+    override suspend fun sesionesPendientes(pacienteId: Int): List<RegistroSesion> =
+        sesiones.filter { it.pacienteId == pacienteId && it.pendienteEnvio }.sortedBy { it.id }
 
     override suspend fun marcarSesionEnviada(idLocal: Long, servidorId: Int?) {
         sesiones.reemplazar({ it.id == idLocal }) { it.copy(pendienteEnvio = false, servidorId = servidorId) }
@@ -52,16 +52,16 @@ class AlmacenamientoEnMemoria : AlmacenamientoLocal {
         sesiones.removeAll { it.servidorId == servidorId }
     }
 
-    override suspend fun ultimoDolorRegistrado(): Int? = listarSesiones(1).firstOrNull()?.dolorDespues
+    override suspend fun ultimoDolorRegistrado(pacienteId: Int): Int? = listarSesiones(pacienteId, 1).firstOrNull()?.dolorDespues
 
-    override suspend fun puntosDelDia(claveDia: String): Int =
-        sesiones.filter { it.claveDia == claveDia }.sumOf { it.puntos }
+    override suspend fun puntosDelDia(pacienteId: Int, claveDia: String): Int =
+        sesiones.filter { it.pacienteId == pacienteId && it.claveDia == claveDia }.sumOf { it.puntos }
 
-    override suspend fun puntosTotales(): Int = sesiones.sumOf { it.puntos }
+    override suspend fun puntosTotales(pacienteId: Int): Int = sesiones.filter { it.pacienteId == pacienteId }.sumOf { it.puntos }
 
-    override suspend fun contarSesiones(): Int = sesiones.size
+    override suspend fun contarSesiones(pacienteId: Int): Int = sesiones.count { it.pacienteId == pacienteId }
 
-    override suspend fun sesionesPendientesDeEnvio(): Int = sesiones.count { it.pendienteEnvio }
+    override suspend fun sesionesPendientesDeEnvio(pacienteId: Int): Int = sesiones.count { it.pacienteId == pacienteId && it.pendienteEnvio }
 
     // ------------------------------------------------------------ Mediciones con sensores
 
@@ -71,18 +71,18 @@ class AlmacenamientoEnMemoria : AlmacenamientoLocal {
         return id
     }
 
-    override suspend fun medicionesDelDia(claveDia: String): List<MedicionEjercicio> =
-        mediciones.filter { it.claveDia == claveDia }
+    override suspend fun medicionesDelDia(pacienteId: Int, claveDia: String): List<MedicionEjercicio> =
+        mediciones.filter { it.pacienteId == pacienteId && it.claveDia == claveDia }
             .sortedWith(compareByDescending<MedicionEjercicio> { it.medidoEn }.thenByDescending { it.id })
 
-    override suspend fun medicionesPendientes(): List<MedicionEjercicio> =
-        mediciones.filter { !it.enviado }.sortedBy { it.id }
+    override suspend fun medicionesPendientes(pacienteId: Int): List<MedicionEjercicio> =
+        mediciones.filter { it.pacienteId == pacienteId && !it.enviado }.sortedBy { it.id }
 
     override suspend fun marcarMedicionEnviada(id: Long) {
         mediciones.reemplazar({ it.id == id }) { it.copy(enviado = true) }
     }
 
-    override suspend fun contarMediciones(): Int = mediciones.size
+    override suspend fun contarMediciones(pacienteId: Int): Int = mediciones.count { it.pacienteId == pacienteId }
 
     // ------------------------------------------------------------ Pruebas de escaleras
 
@@ -92,11 +92,11 @@ class AlmacenamientoEnMemoria : AlmacenamientoLocal {
         return id
     }
 
-    override suspend fun pruebasEscaleras(limite: Int): List<PruebaEscaleras> =
-        pruebas.sortedWith(compareByDescending<PruebaEscaleras> { it.medidoEn }.thenByDescending { it.id }).take(limite)
+    override suspend fun pruebasEscaleras(pacienteId: Int, limite: Int): List<PruebaEscaleras> =
+        pruebas.filter { it.pacienteId == pacienteId }.sortedWith(compareByDescending<PruebaEscaleras> { it.medidoEn }.thenByDescending { it.id }).take(limite)
 
-    override suspend fun pruebasEscalerasPendientes(): List<PruebaEscaleras> =
-        pruebas.filter { !it.enviado }.sortedBy { it.id }
+    override suspend fun pruebasEscalerasPendientes(pacienteId: Int): List<PruebaEscaleras> =
+        pruebas.filter { it.pacienteId == pacienteId && !it.enviado }.sortedBy { it.id }
 
     override suspend fun marcarPruebaEscalerasEnviada(id: Long) {
         pruebas.reemplazar({ it.id == id }) { it.copy(enviado = true) }

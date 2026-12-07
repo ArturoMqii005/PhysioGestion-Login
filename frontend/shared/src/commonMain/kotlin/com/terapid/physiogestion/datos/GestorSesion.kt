@@ -56,6 +56,9 @@ class GestorSesion(private val persistencia: PersistenciaSesion? = null) {
     /** Id del paciente de la sesión actual (solo el rol PACIENTE lo tiene). */
     fun pacienteId(): Int = _sesion.value?.usuario?.pacienteId ?: throw SesionVencida()
 
+    /** Paciente dueño del historial local; 0 si la cuenta abierta no es de un paciente. */
+    fun pacienteLocal(): Int = _sesion.value?.usuario?.pacienteId ?: 0
+
     private fun leerGuardada(): Sesion? = try {
         persistencia?.leer()
     } catch (_: Exception) {

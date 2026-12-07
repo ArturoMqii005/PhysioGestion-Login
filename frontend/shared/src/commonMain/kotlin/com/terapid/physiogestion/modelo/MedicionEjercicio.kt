@@ -32,6 +32,8 @@ data class MedicionEjercicio(
     val duracionSegundos: Int,
     val enviado: Boolean = false,
     val metodo: MetodoMedicion = MetodoMedicion.SENSORES,
+    /** Paciente dueño de la medición. */
+    val pacienteId: Int = 0,
 ) {
     val cumpleObjetivo: Boolean
         get() = repeticiones >= repeticionesObjetivo && (anguloObjetivo == null || anguloMaximo >= anguloObjetivo)

@@ -76,7 +76,7 @@ class AvisosRepositorio(
 
     private fun actualizarResumen(b: BandejaAvisos) {
         val sinLeer = b.avisos.filter { !it.leido }
-        _resumen.value = ResumenAvisos(b.sinLeer, sinLeer.firstOrNull { it.urgente } ?: sinLeer.firstOrNull())
+        _resumen.value = ResumenAvisos(b.sinLeer, sinLeer.firstOrNull { it.muyUrgente } ?: sinLeer.firstOrNull { it.urgente } ?: sinLeer.firstOrNull())
     }
 
     private suspend fun <T> conSesion(llamada: suspend (String) -> T): T =

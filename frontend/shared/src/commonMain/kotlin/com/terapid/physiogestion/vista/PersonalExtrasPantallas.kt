@@ -1,6 +1,19 @@
 package com.terapid.physiogestion.vista
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.terapid.physiogestion.plataforma.ahoraEnMilisegundos
+import com.terapid.physiogestion.plataforma.claveDelDia
+import com.terapid.physiogestion.viewmodel.BitacoraUiState
+import com.terapid.physiogestion.vista.componentes.CampoTexto
+import com.terapid.physiogestion.vista.componentes.FilaDesplazable
+import com.terapid.physiogestion.vista.componentes.Icono
+import com.terapid.physiogestion.vista.componentes.tocable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -196,6 +209,7 @@ private fun FilaRecompensa(r: Recompensa, alEditar: () -> Unit) {
 
 // =========================================================================== BITÁCORA
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BitacoraPantalla(viewModel: BitacoraViewModel, alRegresar: (() -> Unit)?) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
@@ -206,40 +220,124 @@ fun BitacoraPantalla(viewModel: BitacoraViewModel, alRegresar: (() -> Unit)?) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                val texto = "Cada cambio en el sistema: quién, cuándo, qué y desde dónde. No guarda contraseñas ni datos de salud."
+                val texto = "Todo lo que se hizo en el sistema: quién, qué y cuándo. No guarda contraseñas ni datos de salud."
                 if (alRegresar != null) EncabezadoSecundario("Bitácora", alRegresar, texto) else EncabezadoSeccion("Bitácora", texto)
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChipOpcion("Todo", !e.soloFallidas, { if (e.soloFallidas) viewModel.alternarFallidas() })
-                    ChipOpcion("Solo rechazados", e.soloFallidas, { if (!e.soloFallidas) viewModel.alternarFallidas() })
+                FilaDesplazable {
+                    ChipOpcion("Todo", e.filtro == null, { viewModel.filtrar(null) })
+                    ChipOpcion(
+                        if (e.problemas > 0) "No se completó (${e.problemas})" else "No se completó",
+                        e.soloFallidas, { viewModel.filtrar(BitacoraUiState.FILTRO_PROBLEMAS) },
+                    )
+                    CATEGORIAS_BITACORA.forEach { (clave, nombre) -> ChipOpcion(nombre, e.filtro == clave, { viewModel.filtrar(clave) }) }
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CampoTexto(e.busqueda, viewModel::buscar, "Buscar por persona o acción", modifier = Modifier.weight(1f))
                     TextButton(onClick = viewModel::cargar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Actualizar") }
                 }
             }
             when {
                 e.cargando -> item { Cargando("Cargando bitácora…") }
                 e.error != null -> item { ErrorConReintento(e.error ?: "", viewModel::cargar) }
-                e.visibles.isEmpty() -> item { XochiDice("Sin movimientos que mostrar.", tamano = 72.dp) }
-                else -> items(e.visibles, key = { it.id }) { FilaBitacora(it) }
+                e.visibles.isEmpty() -> item { XochiDice("No hay movimientos con ese filtro.", tamano = 72.dp) }
+                else -> items(e.visibles, key = { it.id }) { FilaBitacora(it, it.id in e.abiertas) { viewModel.alternarDetalle(it.id) } }
             }
         }
     }
 }
 
+/** Categorías de la bitácora (clave del servidor y nombre para el filtro). */
+private val CATEGORIAS_BITACORA = listOf(
+    "CITAS" to "Citas", "PACIENTES" to "Pacientes", "PAGOS" to "Pagos", "RUTINAS" to "Rutinas",
+    "SESIONES" to "Ejercicios", "CUENTAS" to "Cuentas", "MENSAJES" to "Mensajes", "PREMIOS" to "Premios",
+    "AVISOS" to "Avisos", "SISTEMA" to "Sistema",
+)
+
+private fun colorCategoria(c: String?) = when (c) {
+    "CITAS" -> ColoresPhysio.AzulClaro
+    "PACIENTES" -> ColoresPhysio.Durazno
+    "PAGOS" -> ColoresPhysio.Exito
+    "RUTINAS", "SESIONES" -> ColoresPhysio.Lavanda
+    "MENSAJES" -> ColoresPhysio.Lila
+    "PREMIOS" -> ColoresPhysio.Pendiente
+    "CUENTAS" -> ColoresPhysio.Lila
+    else -> ColoresPhysio.TextoSecundario
+}
+
+private fun iconoCategoria(c: String?) = when (c) {
+    "CITAS" -> Iconos.Agenda
+    "PACIENTES" -> Iconos.Pacientes
+    "PAGOS" -> Iconos.Dinero
+    "RUTINAS", "SESIONES" -> Iconos.Rutina
+    "MENSAJES" -> Iconos.Mensaje
+    "PREMIOS" -> Iconos.Regalo
+    "CUENTAS" -> Iconos.Llave
+    "AVISOS" -> Iconos.Campana
+    else -> Iconos.Info
+}
+
+/**
+ * Una entrada de la bitácora en palabras: qué pasó (grande), quién y cuándo (chico) y si
+ * se hizo. El método, la ruta, el código y la IP van en «Ver detalle técnico».
+ */
 @Composable
-private fun FilaBitacora(b: EntradaBitacora) {
-    val ok = b.estado in 200..399
-    TarjetaSuave {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Etiqueta(b.metodo, if (b.metodo == "DELETE") ColoresPhysio.Alerta else ColoresPhysio.Lila)
-            Text(b.ruta.removePrefix("/api/v1"), color = ColoresPhysio.Texto, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Etiqueta("${b.estado}", if (ok) ColoresPhysio.Exito else ColoresPhysio.Alerta)
+private fun FilaBitacora(b: EntradaBitacora, abierta: Boolean, alAlternar: () -> Unit) {
+    val (resultado, colorResultado) = when (b.resultado ?: if (b.estado in 200..399) "OK" else if (b.estado < 500) "RECHAZADO" else "ERROR") {
+        "OK" -> "Hecho" to ColoresPhysio.Exito
+        "RECHAZADO" -> "No se permitió" to ColoresPhysio.Pendiente
+        else -> "Falló" to ColoresPhysio.Alerta
+    }
+    val color = colorCategoria(b.categoria)
+    TarjetaSuave(borde = if (b.estado >= 500) ColoresPhysio.Alerta.copy(alpha = 0.5f) else ColoresPhysio.Borde) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(40.dp).background(color.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+                Icono(iconoCategoria(b.categoria), null, tamano = 20.dp, color = color)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    b.descripcion ?: "${b.metodo} ${b.ruta.removePrefix("/api/v1")}",
+                    color = ColoresPhysio.Texto, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+                )
+                val quien = b.nombre ?: b.usuario?.let { "@$it" } ?: "Sin sesión"
+                val rol = b.rol?.etiqueta?.let { " · $it" } ?: ""
+                val desde = when (b.cliente) { "web" -> " · desde la web"; "app" -> " · desde la app"; else -> "" }
+                Text("$quien$rol$desde · ${cuandoBitacora(b.fecha)}", color = ColoresPhysio.TextoSecundario, fontSize = 13.sp)
+                b.explicacion?.let { Text(it, color = colorResultado, fontSize = 13.sp) }
+            }
+            Etiqueta(resultado, colorResultado)
         }
         Text(
-            "${formatearFechaHora(b.fecha)} · ${b.usuario?.let { "@$it" } ?: "sin sesión"} · ${b.cliente} · ${b.origen}",
-            color = ColoresPhysio.TextoSecundario,
-            fontSize = 12.sp,
+            if (abierta) "Ocultar detalle técnico ▴" else "Ver detalle técnico ▾",
+            Modifier.tocable("Detalle técnico", alPulsar = alAlternar).heightIn(min = 40.dp).padding(top = 10.dp),
+            color = ColoresPhysio.Lila, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
         )
+        if (abierta) {
+            Column(
+                Modifier.fillMaxWidth().background(ColoresPhysio.Fondo, RoundedCornerShape(12.dp)).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                val estilo = Modifier
+                Text("${b.metodo} ${b.ruta}", estilo, color = ColoresPhysio.TextoSecundario, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                Text("Respuesta ${b.estado} · ${formatearFechaHora(b.fecha)}", estilo, color = ColoresPhysio.TextoTenue, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                Text("Usuario ${b.usuario?.let { "@$it" } ?: "—"} · ${b.cliente} · IP ${b.origen}", estilo, color = ColoresPhysio.TextoTenue, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+/** «Hoy 15:07», «Ayer 09:10» o la fecha completa. */
+private fun cuandoBitacora(millis: Long): String {
+    val dia = claveDelDia(millis)
+    val hoy = claveDelDia(ahoraEnMilisegundos())
+    val ayer = claveDelDia(ahoraEnMilisegundos() - 86_400_000L)
+    val hora = formatearFechaHora(millis).takeLast(5)
+    return when (dia) {
+        hoy -> "hoy $hora"
+        ayer -> "ayer $hora"
+        else -> formatearFechaHora(millis)
     }
 }
 
@@ -339,7 +437,7 @@ fun TarjetaHerramientasAdmin(viewModel: HerramientasAdminViewModel, alAbrirCanje
             BotonPildora("Canjes", alAbrirCanjes, Modifier.weight(1f), icono = Iconos.Regalo, compacta = true)
             BotonPildora("Bitácora", alAbrirBitacora, Modifier.weight(1f), icono = Iconos.Lista, compacta = true)
         }
-        BotonPildora("Cargar datos de demostración", viewModel::pedirDemo, Modifier.fillMaxWidth(), icono = Iconos.Base, violeta = true, compacta = true)
+        BotonPildora("Cargar datos de demostración", viewModel::pedirDemo, Modifier.fillMaxWidth(), icono = Iconos.Dinero, violeta = true, compacta = true)
     }
     DialogosHerramientasAdmin(viewModel)
 }

@@ -91,6 +91,18 @@ Sobre el proyecto del login se integraron las prácticas de la estructura de la 
 con rutina de la Ft. Mariana Soto). Recepción genera códigos nuevos desde su pantalla. Sin proveedor de correo configurado,
 el código de 6 dígitos aparece en el registro del servidor (`railway logs`).
 
+## Lo que se agregó en la versión 1.8 (caja, bitácora en palabras y revisión con la maestra)
+
+- **Caja de recepción** (pestaña «Caja»): citas de hoy por cobrar, nuevo cobro en tres pasos (quién paga, qué se cobra, cómo pagó), 11 formas de pago (efectivo con cambio, débito, crédito a meses sin intereses, transferencia SPEI, depósito, QR, liga de pago, cheque, vale, aseguradora y cortesía), pagos combinados, descuento con motivo, factura (RFC), recibo para descargar, corte del día y lista de precios (la edita administración). El paciente ve «Mis pagos» en su perfil. Nunca se guarda el número completo de una tarjeta.
+- **Bitácora en palabras**: «Cambió el fisioterapeuta de Rosa María Juárez Peña», quién, cuándo y si se hizo; el detalle técnico se abre aparte.
+- **Ejercicios**: lo hecho hoy queda bloqueado (se pregunta antes de repetir), aviso de lo que falta, aviso si un ejercicio quedó a medias antes de empezar otro y notificación a las 18:30 con los que faltan.
+- **Seguimiento por día, semana, mes o año** en la ficha del paciente y en «Tu progreso».
+- **Dolor de 9 o 10**: aviso «MUY URGENTE» solo al fisioterapeuta del paciente; en Android suena como alarma y en la web sale como notificación del navegador con sonido.
+- **Notificaciones**: se corrigió el error 500 al cerrar sesión (el token del teléfono no cabía en la base de datos y se perdía en cada despliegue).
+- **Pacientes**: búsqueda sin acentos y en cualquier orden; el fisioterapeuta ve también a quien tiene cita con él.
+- **Web**: flechas y arrastre con el mouse en filas y carruseles; «¿Cómo se usa?» en las pantallas principales.
+- El historial guardado en el teléfono o el navegador ya no se mezcla entre pacientes que usan el mismo equipo.
+
 ## Lo que se agregó en la versión 1.7 · 2ª parte (funciones del ERS, datos de demostración e iOS)
 
 |Cambio|Quién lo usa|Dónde|

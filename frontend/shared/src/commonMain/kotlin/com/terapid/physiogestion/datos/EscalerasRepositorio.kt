@@ -41,7 +41,8 @@ class EscalerasRepositorio(
             pasos = resultado.pasos,
             duracionSegundos = resultado.duracionSegundos,
         )
-        val guardada = prueba.copy(id = almacenamiento.insertarPruebaEscaleras(prueba))
+        val propia = prueba.copy(pacienteId = gestor.pacienteLocal())
+        val guardada = propia.copy(id = almacenamiento.insertarPruebaEscaleras(propia))
         return try {
             val respuesta = api.registrar(guardada.aSolicitud(), gestor.token())
             almacenamiento.marcarPruebaEscalerasEnviada(guardada.id)
@@ -58,12 +59,12 @@ class EscalerasRepositorio(
     }
 
     /** Últimas pruebas guardadas en el teléfono, la más reciente primero (para ver el avance). */
-    suspend fun historial(limite: Int = 10): List<PruebaEscaleras> = almacenamiento.pruebasEscaleras(limite)
+    suspend fun historial(limite: Int = 10): List<PruebaEscaleras> = almacenamiento.pruebasEscaleras(gestor.pacienteLocal(), limite)
 
     /** Reintenta las pruebas que no llegaron al servidor. Devuelve cuántas se enviaron. */
     suspend fun enviarPendientes(): Int {
         var enviadas = 0
-        for (p in almacenamiento.pruebasEscalerasPendientes()) {
+        for (p in almacenamiento.pruebasEscalerasPendientes(gestor.pacienteLocal())) {
             try {
                 api.registrar(p.aSolicitud(), gestor.token())
                 almacenamiento.marcarPruebaEscalerasEnviada(p.id)

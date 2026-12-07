@@ -105,7 +105,22 @@ fun Application.modulo(
     val seguimiento = com.terapid.physiogestion.servicios.SeguimientoClinicoServicio(autenticacion, clinica, sesiones, avisos, recompensas, reloj, almacenDocumentos, json)
     val acompanantes = com.terapid.physiogestion.servicios.AcompanantesServicio(autenticacion, clinica, sesiones, avisos, recompensas, reloj, almacenDocumentos, json)
     val bitacora = com.terapid.physiogestion.servicios.BitacoraServicio(reloj, almacenDocumentos, json)
-    val demo = com.terapid.physiogestion.servicios.DatosDemoServicio(autenticacion, clinica, sesiones, recompensas, seguimiento, acompanantes)
+    val caja = com.terapid.physiogestion.servicios.CajaServicio(clinica, avisos, reloj, almacenDocumentos, json)
+    val periodo = com.terapid.physiogestion.servicios.SeguimientoPeriodoServicio(clinica, sesiones, seguimiento)
+    val demo = com.terapid.physiogestion.servicios.DatosDemoServicio(autenticacion, clinica, sesiones, recompensas, seguimiento, acompanantes, caja)
+    // La bitácora se consulta en palabras: aquí se le dice dónde buscar cada nombre.
+    bitacora.descriptor = com.terapid.physiogestion.servicios.DescriptorBitacora(object : com.terapid.physiogestion.servicios.DescriptorBitacora.Nombres {
+        override fun paciente(id: Int) = runCatching { clinica.paciente(id).nombre }.getOrNull()
+        override fun usuario(id: Int) = autenticacion.usuario(id)?.nombre
+        override fun rolDe(id: Int) = autenticacion.usuario(id)?.rol
+        override fun citaDe(id: Int) = clinica.citaONula(id)?.let { c -> "la cita de ${c.paciente} (${c.fecha.drop(5).split('-').reversed().joinToString("/")} ${c.hora})" }
+        override fun recompensa(id: Int) = recompensas.catalogo().firstOrNull { it.id == id }?.nombre
+        override fun canje(id: Int) = recompensas.canjes().firstOrNull { it.id == id }?.let { "el canje de ${it.paciente} («${it.recompensa}»)" }
+        override fun solicitud(id: Int) = clinica.pacienteDeSolicitud(id)
+        override fun pago(id: Int) = caja.descripcionPago(id)
+        override fun servicio(id: Int) = caja.nombreServicio(id)
+        override fun pagoRegistrado(usuarioId: Int?, momento: Long) = caja.cobroDe(usuarioId, momento)
+    })
     // Cada aviso sale como push y, si es de citas, también le llega al acompañante del paciente.
     avisos.alCrear = { aviso ->
         push.enviarAviso(aviso)
@@ -122,7 +137,7 @@ fun Application.modulo(
     configureBitacora(bitacora)
     configureRouting(
         almacen, autenticacion, sesiones, clinica, avisos, push, anuncios, revision, claveTareas,
-        com.terapid.physiogestion.rutas.Extras(recompensas, seguimiento, acompanantes, bitacora, demo),
+        com.terapid.physiogestion.rutas.Extras(recompensas, seguimiento, acompanantes, bitacora, demo, caja, periodo),
         almacenDocumentos.tipo,
     )
 }

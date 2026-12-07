@@ -40,6 +40,9 @@ enum class Local(val trabajo: String, val hora: Int, val minuto: Int, val diaSem
     /** Paciente: resumen de la semana, los domingos. */
     RESUMEN("local-resumen", 19, 0, Calendar.SUNDAY, NotificadorAndroid.CANAL_PROGRESO, NotificadorAndroid.ID_RESUMEN),
 
+    /** Paciente: ejercicios que le faltan hoy (solo si no ha terminado). */
+    PENDIENTES_RUTINA("local-rutina-pendiente", 18, 30, null, NotificadorAndroid.CANAL_PROGRESO, NotificadorAndroid.ID_RUTINA),
+
     /** Paciente: prueba de escaleras, los lunes (solo con barómetro). */
     ESCALERAS("local-escaleras", 10, 0, Calendar.MONDAY, NotificadorAndroid.CANAL_PROGRESO, NotificadorAndroid.ID_ESCALERAS),
 }
@@ -54,6 +57,7 @@ object ProgramadorLocales {
             buildList {
                 add(Local.RACHA)
                 add(Local.RESUMEN)
+                add(Local.PENDIENTES_RUTINA)
                 if (SensorPresion().estaDisponible) add(Local.ESCALERAS)
             }
         } else {
@@ -116,6 +120,7 @@ class NotificacionLocalTrabajo(contexto: Context, private val parametros: Worker
                 Local.RACHA -> Dependencias.locales.rachaEnRiesgo()
                 Local.RESUMEN -> Dependencias.locales.resumenSemanal()
                 Local.ESCALERAS -> Dependencias.locales.escaleras()
+                Local.PENDIENTES_RUTINA -> Dependencias.locales.rutinaPendiente()
             }
         } catch (e: CancellationException) {
             throw e

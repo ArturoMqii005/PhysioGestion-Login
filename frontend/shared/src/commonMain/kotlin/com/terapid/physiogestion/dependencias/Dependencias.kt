@@ -84,6 +84,9 @@ object Dependencias {
 
     /** Recompensas, mensajes, dolor, historial, acompañante, bitácora y recuperación en recepción (v1.7). */
     val extras: ExtrasRepositorio by lazy { ExtrasRepositorio(ExtrasApi(clienteHttp), gestorSesion) }
+    val caja: com.terapid.physiogestion.datos.CajaRepositorio by lazy {
+        com.terapid.physiogestion.datos.CajaRepositorio(com.terapid.physiogestion.datos.remoto.CajaApi(clienteHttp), gestorSesion)
+    }
 
     val rutinas: RutinaRepositorio by lazy {
         RutinaRepositorio(RutinaApi(clienteHttp, json), almacenamiento, gestorSesion)
@@ -109,7 +112,7 @@ object Dependencias {
 
     /** Avisos locales (agenda, racha, resumen semanal, escaleras): el texto se arma en código común. */
     val locales: AvisosLocales by lazy {
-        AvisosLocales(gestorSesion, clinica, sesiones, preferencias, { claveDelDia(ahoraEnMilisegundos()) })
+        AvisosLocales(gestorSesion, clinica, sesiones, preferencias, { claveDelDia(ahoraEnMilisegundos()) }, rutinas)
     }
 
     /** Lo que corre en segundo plano: avisos nuevos, sesiones sin enviar y recordatorios de cita. */

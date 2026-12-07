@@ -37,6 +37,12 @@ interface Notificador {
      */
     fun iniciarRevision(rol: Rol)
 
+    /** true si la app debe seguir revisando avisos con la pantalla en segundo plano (la web). */
+    val revisaEnSegundoPlano: Boolean get() = false
+
+    /** Pide al sistema (o al navegador) permiso para notificar. true si quedó permitido. */
+    suspend fun pedirPermiso(): Boolean = permitidas()
+
     /** Token de Firebase Cloud Messaging de este teléfono; null si no hay Firebase. */
     suspend fun tokenPush(): String? = null
 

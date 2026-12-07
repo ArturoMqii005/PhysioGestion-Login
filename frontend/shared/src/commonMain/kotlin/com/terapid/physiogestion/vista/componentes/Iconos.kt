@@ -73,6 +73,10 @@ object Iconos {
     val Llave = linea("llave", "M14 9.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0M12.7 12.7L20 20M17 17l2.2-2.2M14.8 19.2l2-2", grosor = 2.1f)
     val Corazon = linea("corazon", "M12 20s-7.5-4.6-9-9.2C2 7.6 4.2 5 7 5c2 0 3.3 1.2 5 3c1.7-1.8 3-3 5-3c2.8 0 5 2.6 4 5.8C19.5 15.4 12 20 12 20z", grosor = 2.1f)
     val Base = linea("base", "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3", grosor = 2f)
+    /** Billete: caja y pagos. */
+    val Dinero = linea("dinero", "M3 7h18v10H3zM14.5 12a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M6 10v4M18 10v4", grosor = 2.1f)
+    /** Signo de interrogación en círculo: «¿Cómo se usa?». */
+    val Ayuda = linea("ayuda", "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01", grosor = 2.1f)
     val Mas = linea("mas", "M12 5v14M5 12h14", grosor = 2.6f)
     val Menos = linea("menos", "M5 12h14", grosor = 2.6f)
 }

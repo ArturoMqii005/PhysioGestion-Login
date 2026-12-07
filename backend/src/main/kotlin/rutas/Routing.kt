@@ -97,6 +97,7 @@ fun Application.configureRouting(
                 rutasAvisos(avisos)
                 rutasNotificaciones(push, anuncios)
                 with(extras) { rutasExtras(autenticacion, clinica, recompensas, seguimiento, acompanantes, bitacora, demo) }
+                rutasCaja(extras.caja, clinica, extras.periodo)
             }
         }
     }
@@ -109,4 +110,6 @@ class Extras(
     val acompanantes: com.terapid.physiogestion.servicios.AcompanantesServicio,
     val bitacora: com.terapid.physiogestion.servicios.BitacoraServicio,
     val demo: com.terapid.physiogestion.servicios.DatosDemoServicio,
+    val caja: com.terapid.physiogestion.servicios.CajaServicio,
+    val periodo: com.terapid.physiogestion.servicios.SeguimientoPeriodoServicio,
 )

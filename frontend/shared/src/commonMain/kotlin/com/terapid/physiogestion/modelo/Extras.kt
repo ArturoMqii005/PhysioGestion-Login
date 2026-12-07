@@ -131,6 +131,15 @@ data class EntradaBitacora(
     val estado: Int,
     val origen: String,
     val cliente: String = "otro",
+    val nombre: String? = null,
+    val rol: Rol? = null,
+    /** Lo que pasó, en palabras de cualquier persona (lo escribe el servidor). */
+    val descripcion: String? = null,
+    /** CUENTAS, CITAS, PACIENTES, RUTINAS, SESIONES, MENSAJES, PREMIOS, PAGOS, AVISOS o SISTEMA. */
+    val categoria: String? = null,
+    /** OK, RECHAZADO o ERROR. */
+    val resultado: String? = null,
+    val explicacion: String? = null,
 )
 
 // ------------------------------------------------------------------ Acompañante (RF-901, RF-902)
@@ -194,4 +203,44 @@ data class ResultadoDemo(
     val pacientes: Int = 0,
     val citas: Int = 0,
     val sesiones: Int = 0,
+)
+
+// ------------------------------------------------------------------ Seguimiento por periodo
+
+@Serializable
+enum class PeriodoSeguimiento(val nombre: String) { DIA("Día"), SEMANA("Semana"), MES("Mes"), ANIO("Año") }
+
+@Serializable
+data class BarraSeguimiento(
+    val etiqueta: String,
+    val clave: String,
+    val sesiones: Int,
+    val cumplimiento: Int? = null,
+    val dolorAntes: Double? = null,
+    val dolorDespues: Double? = null,
+)
+
+@Serializable
+data class SeguimientoPeriodo(
+    val periodo: PeriodoSeguimiento,
+    val fecha: String,
+    val desde: String,
+    val hasta: String,
+    val titulo: String,
+    val anterior: String,
+    val siguiente: String? = null,
+    val sesiones: Int,
+    val diasActivos: Int,
+    val diasDelPeriodo: Int,
+    val cumplimiento: Int? = null,
+    val dolorAntes: Double? = null,
+    val dolorDespues: Double? = null,
+    val ejerciciosRealizados: Int = 0,
+    val ejerciciosVerificados: Int = 0,
+    val sesionesEnRojo: Int = 0,
+    val reportesDolor: Int = 0,
+    val dolorMaximo: Int? = null,
+    val resumen: String,
+    val barras: List<BarraSeguimiento> = emptyList(),
+    val sesionesDelPeriodo: List<SesionTerapia> = emptyList(),
 )

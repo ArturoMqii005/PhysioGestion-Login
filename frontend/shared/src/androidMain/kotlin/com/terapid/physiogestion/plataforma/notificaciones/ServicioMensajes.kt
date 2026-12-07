@@ -37,6 +37,11 @@ class ServicioMensajes : FirebaseMessagingService() {
         if ((revision == null || !revision.sesionAbierta) && titulo != null) {
             val id = (datos["avisoId"] ?: datos["anuncioId"])?.toIntOrNull() ?: 0
             notificador.mostrarDesdePush(datos["tipo"], id, titulo, datos["mensaje"].orEmpty())
+        } else if (revision == null && datos["tipo"] == "DOLOR_ALTO") {
+            // Dolor alto y el servidor no respondió a tiempo: la push no trae datos de salud,
+            // así que se avisa sin detalles para que el fisioterapeuta abra la app.
+            val id = datos["avisoId"]?.toIntOrNull() ?: 0
+            notificador.dolorSinDetalle(id, muyUrgente = datos["prioridad"] == "2")
         }
     }
 

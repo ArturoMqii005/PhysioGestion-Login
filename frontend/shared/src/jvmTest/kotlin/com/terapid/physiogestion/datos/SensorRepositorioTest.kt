@@ -80,11 +80,11 @@ class SensorRepositorioTest {
         hayConexion = false
         val envio = repositorio.registrar(resultado)
         assertFalse(envio.enviada)
-        assertEquals(1, almacenamiento.medicionesPendientes().size) // no se perdió
+        assertEquals(1, almacenamiento.medicionesPendientes(1).size) // no se perdió
 
         hayConexion = true
         assertEquals(1, repositorio.enviarPendientes())
-        assertTrue(almacenamiento.medicionesPendientes().isEmpty())
+        assertTrue(almacenamiento.medicionesPendientes(1).isEmpty())
     }
 
     @Test
@@ -95,8 +95,8 @@ class SensorRepositorioTest {
         hayConexion = true
         rechazados += 3
         assertEquals(1, repositorio.enviarPendientes())
-        assertTrue(almacenamiento.medicionesPendientes().isEmpty())
-        assertEquals(2, almacenamiento.contarMediciones())
+        assertTrue(almacenamiento.medicionesPendientes(1).isEmpty())
+        assertEquals(2, almacenamiento.contarMediciones(1))
     }
 
     @Test

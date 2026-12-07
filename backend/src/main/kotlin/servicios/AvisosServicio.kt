@@ -45,6 +45,9 @@ class AvisosServicio(
         private val ES_MX: Locale = Locale.forLanguageTag("es-MX")
         private val DIA = DateTimeFormatter.ofPattern("EEE dd/MM", ES_MX)
         private val DIA_HORA = DateTimeFormatter.ofPattern("dd/MM 'a las' HH:mm", ES_MX)
+
+        /** Dolor «muy alto»: 9 o 10 de 10. */
+        fun esDolorMuyAlto(nivel: Int): Boolean = nivel >= 9
     }
 
     private val col = Coleccion(almacen, "avisos", Aviso.serializer(), json) { it.id.toString() }
@@ -76,25 +79,63 @@ class AvisosServicio(
     // ======================================================================= GENERACIÓN
 
     /**
-     * NOT-03: la sesión llegó en rojo. Se avisa al fisioterapeuta asignado una
-     * sola vez por sesión, aunque el paciente la corrija después.
+     * NOT-03: la sesión llegó en rojo. Se avisa SOLO al fisioterapeuta asignado, una
+     * sola vez por sesión, aunque el paciente la corrija después. Si el dolor es muy
+     * alto (9 o 10 de 10) el aviso es «muy urgente»: en el teléfono
+     * suena como alarma y en la web aparece encima de todo.
+     *
+     * Si el paciente todavía no tiene fisioterapeuta, se avisa a recepción y
+     * administración para que le asignen uno (sin los detalles de salud).
      */
     fun dolorAlto(sesion: SesionTerapia, rutina: Rutina?, fisioterapeutaId: Int?) {
-        val destino = fisioterapeutaId ?: rutina?.let { r -> personal(Rol.FISIOTERAPEUTA).firstOrNull { it.nombre == r.fisioterapeuta }?.id }
-            ?: return
         if (avisos.values.any { it.tipo == TipoAviso.DOLOR_ALTO && it.sesionId == sesion.id }) return
+        val nombre = sesion.paciente.ifBlank { "paciente ${sesion.pacienteId}" }
+        val destino = fisioterapeutaId ?: rutina?.let { r -> personal(Rol.FISIOTERAPEUTA).firstOrNull { it.nombre == r.fisioterapeuta }?.id }
+        if (destino == null) {
+            sinFisioterapeuta(nombre, sesion.pacienteId, sesionId = sesion.id)
+            return
+        }
         val umbral = rutina?.umbralDolor ?: SesionesServicio.UMBRAL_DOLOR_PREDETERMINADO
         val cuando = runCatching { LocalDateTime.parse(sesion.fechaHoraInicio).format(DIA_HORA) }.getOrDefault(sesion.fechaHoraInicio)
         val comentario = sesion.observacion?.let { " Comentó: «$it»." } ?: ""
+        val muyAlto = esDolorMuyAlto(sesion.dolorDespues)
         crear(
             usuarioId = destino,
             tipo = TipoAviso.DOLOR_ALTO,
-            titulo = "Dolor alto: ${sesion.paciente.ifBlank { "paciente ${sesion.pacienteId}" }}",
+            titulo = if (muyAlto) "MUY URGENTE · Dolor ${sesion.dolorDespues}/10: $nombre" else "Dolor alto: $nombre",
             mensaje = "Terminó su sesión del $cuando con dolor ${sesion.dolorDespues}/10 (su límite es $umbral); " +
-                "al empezar tenía ${sesion.dolorAntes}/10.$comentario",
+                "al empezar tenía ${sesion.dolorAntes}/10.$comentario" + (if (muyAlto) " Llámale o escríbele lo antes posible." else ""),
             pacienteId = sesion.pacienteId,
             sesionId = sesion.id,
+            prioridad = if (muyAlto) 2 else 1,
         )
+    }
+
+    /** Dolor registrado fuera de la sesión (desde «¿Te duele?»), igual: solo a su fisioterapeuta. */
+    fun dolorFueraDeSesion(pacienteId: Int, nombre: String, nivel: Int, umbral: Int, zona: String?, nota: String?, fisioterapeutaId: Int?) {
+        if (fisioterapeutaId == null) {
+            sinFisioterapeuta(nombre, pacienteId)
+            return
+        }
+        val muyAlto = esDolorMuyAlto(nivel)
+        crear(
+            fisioterapeutaId, TipoAviso.DOLOR_ALTO,
+            if (muyAlto) "MUY URGENTE · Dolor $nivel/10 fuera de sesión: $nombre" else "Dolor alto fuera de sesión: $nombre",
+            "Registró $nivel/10${zona?.let { " en $it" } ?: ""} (su límite es $umbral).${nota?.let { " «$it»" } ?: ""}" +
+                (if (muyAlto) " Llámale o escríbele lo antes posible." else ""),
+            pacienteId = pacienteId,
+            prioridad = if (muyAlto) 2 else 1,
+        )
+    }
+
+    private fun sinFisioterapeuta(nombre: String, pacienteId: Int, sesionId: Int? = null) {
+        (personal(Rol.RECEPCIONISTA) + personal(Rol.ADMINISTRADOR)).forEach {
+            crear(
+                it.id, TipoAviso.PACIENTE_ASIGNADO, "Asigna un fisioterapeuta a $nombre",
+                "$nombre reportó dolor alto y todavía no tiene fisioterapeuta. Asígnale uno en Pacientes para que le den seguimiento.",
+                pacienteId = pacienteId, sesionId = sesionId, prioridad = 1,
+            )
+        }
     }
 
     /** Recepción agendó una cita: se avisa al paciente si tiene cuenta. */
@@ -215,9 +256,12 @@ class AvisosServicio(
         )
     }
 
-    /** Aviso de cualquier tipo (recompensas, mensajes, acompañantes, dolor fuera de sesión). */
+    /** Aviso de cualquier tipo (recompensas, mensajes, acompañantes, pagos). */
     fun aviso(usuarioId: Int, tipo: TipoAviso, titulo: String, mensaje: String, pacienteId: Int? = null, citaId: Int? = null): Aviso =
         crear(usuarioId, tipo, titulo, mensaje, pacienteId = pacienteId, citaId = citaId)
+
+    /** Cuenta del paciente (para avisarle), si ya se registró. */
+    fun cuentaDe(pacienteId: Int?): Int? = cuentaDelPaciente(pacienteId)
 
     /** Cuenta: inicio de sesión en un teléfono nuevo o cambio de contraseña. */
     fun seguridad(usuarioId: Int, titulo: String, mensaje: String): Aviso = crear(usuarioId, TipoAviso.SEGURIDAD, titulo, mensaje)
@@ -261,6 +305,7 @@ class AvisosServicio(
         pacienteId: Int? = null,
         sesionId: Int? = null,
         citaId: Int? = null,
+        prioridad: Int = 0,
     ): Aviso {
         val aviso = Aviso(
             id = siguiente.getAndIncrement(),
@@ -272,6 +317,7 @@ class AvisosServicio(
             pacienteId = pacienteId,
             sesionId = sesionId,
             citaId = citaId,
+            prioridad = prioridad,
         )
         guardar(aviso)
         recortar(usuarioId)

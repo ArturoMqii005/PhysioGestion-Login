@@ -1,5 +1,6 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.FilaDesplazable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -111,7 +112,7 @@ private fun ContenidoReagendar(e: ReagendaUiState, c: ReagendaControlador, hoy: 
 
     if (e.modo != ModoReagenda.PASAR) {
         Text(if (e.modo == ModoReagenda.SOLICITAR) "¿Qué día te acomoda? (opcional)" else "Día", fontWeight = FontWeight.SemiBold, color = ColoresPhysio.Texto)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilaDesplazable {
             e.dias.forEach { d ->
                 val elegido = d == e.fecha
                 Column(

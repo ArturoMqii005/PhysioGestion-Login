@@ -1,5 +1,9 @@
 package com.terapid.physiogestion.vista.componentes
 
+import kotlinx.coroutines.launch
+
+import androidx.compose.foundation.clickable
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -233,11 +237,20 @@ fun Insignia(n: Int, modifier: Modifier = Modifier) {
 /** Puntos del carrusel: el actual se alarga y se mueve junto con el dedo. */
 @Composable
 fun PuntosCarrusel(estado: PagerState, modifier: Modifier = Modifier) {
-    Row(modifier.semantics { contentDescription = "Página ${estado.currentPage + 1} de ${estado.pageCount}" }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Cada punto se puede tocar (o hacer clic con el mouse) para ir a esa página.
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
+    Row(modifier.semantics { contentDescription = "Página ${estado.currentPage + 1} de ${estado.pageCount}" }, horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(estado.pageCount) { i ->
             val distancia = abs((estado.currentPage + estado.currentPageOffsetFraction) - i).coerceAtMost(1f)
             val ancho = 7.dp + 19.dp * (1f - distancia)
-            Box(Modifier.size(width = ancho, height = 7.dp).clip(RoundedCornerShape(50)).background(mezcla(Color.White, ColoresPhysio.BordeFuerte, distancia)))
+            Box(
+                Modifier.heightIn(min = 28.dp).clip(RoundedCornerShape(50))
+                    .clickable { alcance.launch { estado.animateScrollToPage(i) } }
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(width = ancho, height = 7.dp).clip(RoundedCornerShape(50)).background(mezcla(Color.White, ColoresPhysio.BordeFuerte, distancia)))
+            }
         }
     }
 }

@@ -23,6 +23,7 @@ data class TextoAviso(val titulo: String, val texto: String)
  *  - Resumen semanal (paciente, domingo 19:00, con las sesiones guardadas en el teléfono).
  *  - Prueba de escaleras (paciente, lunes 10:00, solo si el teléfono tiene barómetro).
  *  - Fin del descanso entre series (paciente, si salió de la app mientras descansa).
+ *  - Ejercicios que faltan hoy (paciente, 18:30, solo si no ha terminado su rutina).
  */
 object ReglasLocales {
 
@@ -85,6 +86,23 @@ object ReglasLocales {
         "Sube un piso con el teléfono en la mano para medir cómo vas. Toma menos de dos minutos.",
     )
 
+    /**
+     * Rutina del día sin terminar (paciente, 18:30): qué le falta, por nombre. Nada si
+     * ya terminó o no tiene rutina.
+     */
+    fun rutinaPendiente(faltan: List<String>, total: Int): TextoAviso? = when {
+        total == 0 || faltan.isEmpty() -> null
+        faltan.size == total -> TextoAviso(
+            "Tu rutina de hoy te espera",
+            "Todavía no haces tus $total ejercicios. Empieza con «${faltan.first()}»: te toma unos minutos.",
+        )
+        faltan.size == 1 -> TextoAviso("Te falta 1 ejercicio de hoy", "Solo te falta «${faltan.first()}». ¡Termínalo y completa tu día!")
+        else -> TextoAviso(
+            "Te faltan ${faltan.size} ejercicios de hoy",
+            faltan.take(3).joinToString(", ") { "«$it»" } + (if (faltan.size > 3) " y más" else "") + ". Ya llevas ${total - faltan.size} de $total.",
+        )
+    }
+
     fun finDescanso(siguiente: String) = TextoAviso("¡Se acabó el descanso!", "Sigue con $siguiente. Xochi te espera en la app.")
 
     /** 4.333 -> «4.3»; 4.0 -> «4». */
@@ -101,6 +119,7 @@ class AvisosLocales(
     private val sesiones: SesionesRepositorio,
     private val preferencias: PreferenciasRepositorio,
     private val hoy: () -> String,
+    private val rutinas: com.terapid.physiogestion.datos.RutinaRepositorio? = null,
 ) {
     private val usuario get() = gestor.sesion.value?.usuario
     private val pacienteId get() = usuario?.takeIf { it.rol == Rol.PACIENTE }?.pacienteId
@@ -133,4 +152,12 @@ class AvisosLocales(
     }
 
     fun escaleras(): TextoAviso? = pacienteId?.let { ReglasLocales.ESCALERAS }
+
+    /** Sin internet: la copia de la rutina y lo guardado hoy en el teléfono. */
+    suspend fun rutinaPendiente(): TextoAviso? {
+        val id = pacienteId ?: return null
+        val rutina = rutinas?.rutinaGuardada(id) ?: return null
+        val hechos = rutinas.hechosDelDia(hoy())
+        return ReglasLocales.rutinaPendiente(rutina.ejercicios.filter { it.id !in hechos }.map { it.nombre }, rutina.ejercicios.size)
+    }
 }

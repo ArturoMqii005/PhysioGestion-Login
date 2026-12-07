@@ -46,9 +46,9 @@ class SesionesRepositorio(
     suspend fun obtener(idSesion: Int): Respuesta<SesionTerapia> = conSesion { api.obtener(idSesion, it) }
 
     /** Copia del teléfono, para mostrar algo cuando no hay conexión. */
-    suspend fun historialLocal(limite: Int = 50): List<RegistroSesion> = almacenamiento.listarSesiones(limite)
+    suspend fun historialLocal(limite: Int = 50): List<RegistroSesion> = almacenamiento.listarSesiones(gestor.pacienteLocal(), limite)
 
-    suspend fun pendientesDeEnvio(): Int = almacenamiento.sesionesPendientesDeEnvio()
+    suspend fun pendientesDeEnvio(): Int = almacenamiento.sesionesPendientesDeEnvio(gestor.pacienteLocal())
 
     // ---- PUT / PATCH / DELETE ----
     suspend fun reemplazar(idSesion: Int, solicitud: ReemplazarSesionSolicitud): Respuesta<SesionTerapia> =
@@ -67,7 +67,9 @@ class SesionesRepositorio(
 
     /** Envía, en orden, las sesiones guardadas que el servidor todavía no tiene. */
     suspend fun enviarPendientes(): ResultadoEnvio {
-        val cola = almacenamiento.sesionesPendientes()
+        // Solo las de la cuenta abierta: las de otro paciente esperan a que él entre.
+        val paciente = gestor.pacienteLocal()
+        val cola = almacenamiento.sesionesPendientes(paciente)
         var enviadas = 0
         var detalle: String? = null
         for (sesion in cola) {
@@ -90,7 +92,7 @@ class SesionesRepositorio(
                 return ResultadoEnvio(enviadas, cola.size - enviadas, e, detalle)
             }
         }
-        return ResultadoEnvio(enviadas, almacenamiento.sesionesPendientesDeEnvio(), null, detalle)
+        return ResultadoEnvio(enviadas, almacenamiento.sesionesPendientesDeEnvio(paciente), null, detalle)
     }
 
     /** La misma sesión local siempre genera la misma clave, así un reintento no la duplica. */

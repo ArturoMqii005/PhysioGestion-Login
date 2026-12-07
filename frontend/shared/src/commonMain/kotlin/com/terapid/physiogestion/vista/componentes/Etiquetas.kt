@@ -97,6 +97,7 @@ val TipoAviso.etiqueta: String
         TipoAviso.CANJE_RESUELTO -> "Canje"
         TipoAviso.MENSAJE -> "Mensaje"
         TipoAviso.ACOMPANANTE -> "Acompañante"
+        TipoAviso.PAGO -> "Pago"
         TipoAviso.OTRO -> "Aviso"
     }
 
@@ -117,5 +118,6 @@ val TipoAviso.color: Color
         TipoAviso.CANJE_RESUELTO -> ColoresPhysio.Exito
         TipoAviso.MENSAJE -> ColoresPhysio.Lila
         TipoAviso.ACOMPANANTE -> ColoresPhysio.Durazno
+        TipoAviso.PAGO -> ColoresPhysio.Exito
         TipoAviso.OTRO -> ColoresPhysio.TextoSecundario
     }

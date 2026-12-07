@@ -137,6 +137,18 @@ data class EntradaBitacora(
     val origen: String,
     /** «app», «web» u «otro», según el navegador o cliente. */
     val cliente: String = "otro",
+    /** Nombre y rol de quien lo hizo, guardados al momento (las entradas viejas no los tienen). */
+    val nombre: String? = null,
+    val rol: Rol? = null,
+    // ---- Solo en la respuesta de GET /bitacora (se calculan al consultar) ----
+    /** Qué pasó, en palabras de cualquier persona: «Cambió el fisioterapeuta de Rosa María Juárez Peña». */
+    val descripcion: String? = null,
+    /** CUENTAS, CITAS, PACIENTES, RUTINAS, SESIONES, MENSAJES, PREMIOS, PAGOS, AVISOS o SISTEMA. */
+    val categoria: String? = null,
+    /** OK, RECHAZADO (la app no lo permitió) o ERROR (falla del servidor). */
+    val resultado: String? = null,
+    /** Por qué no se completó, cuando no fue OK. */
+    val explicacion: String? = null,
 )
 
 // =========================================================================== ACOMPAÑANTE (RF-901, RF-902)
@@ -204,4 +216,52 @@ data class ResultadoDemo(
     val pacientes: Int,
     val citas: Int,
     val sesiones: Int,
+)
+
+// =========================================================================== SEGUIMIENTO POR PERIODO
+
+/** Cómo se quiere ver el seguimiento: un día, una semana, un mes o un año. */
+@Serializable
+enum class PeriodoSeguimiento { DIA, SEMANA, MES, ANIO }
+
+/** Una barra de la gráfica: una sesión (día), un día (semana y mes) o un mes (año). */
+@Serializable
+data class BarraSeguimiento(
+    val etiqueta: String,
+    val clave: String,
+    val sesiones: Int,
+    val cumplimiento: Int? = null,
+    val dolorAntes: Double? = null,
+    val dolorDespues: Double? = null,
+)
+
+/** GET /pacientes/{id}/seguimiento y GET /seguimiento (el paciente) con ?periodo=MES&fecha=2026-11-30. */
+@Serializable
+data class SeguimientoPeriodo(
+    val periodo: PeriodoSeguimiento,
+    val fecha: String,
+    val desde: String,
+    val hasta: String,
+    /** «Noviembre de 2026», «Del 24 al 30 de noviembre de 2026»… */
+    val titulo: String,
+    /** Fecha para ver el periodo anterior y el siguiente (null si el siguiente es futuro). */
+    val anterior: String,
+    val siguiente: String? = null,
+    val sesiones: Int,
+    val diasActivos: Int,
+    /** Días del periodo hasta hoy. */
+    val diasDelPeriodo: Int,
+    val cumplimiento: Int? = null,
+    val dolorAntes: Double? = null,
+    val dolorDespues: Double? = null,
+    val ejerciciosRealizados: Int = 0,
+    val ejerciciosVerificados: Int = 0,
+    val sesionesEnRojo: Int = 0,
+    val reportesDolor: Int = 0,
+    val dolorMaximo: Int? = null,
+    /** El periodo en una o dos frases. */
+    val resumen: String,
+    val barras: List<BarraSeguimiento>,
+    /** Sesiones del día o de la semana (en mes y año va vacío). */
+    val sesionesDelPeriodo: List<SesionTerapia> = emptyList(),
 )

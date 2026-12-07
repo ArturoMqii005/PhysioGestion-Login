@@ -1,5 +1,7 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.NavegacionPaginas
+import com.terapid.physiogestion.vista.componentes.CarruselHorizontal
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.terapid.physiogestion.dependencias.Dependencias
@@ -218,6 +220,11 @@ fun InicioPacientePantalla(
             item(key = "portada") {
                 Portada(usuario, estado, paginas, proximaCita, citas?.hoy.orEmpty(), resumenAvisos.sinLeer, alAbrirAvisos, alAbrirPerfil, alAbrirRutina, alAbrirHistorial, alAbrirEscaleras, amplia)
             }
+            item(key = "ayuda") {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
+                    com.terapid.physiogestion.vista.componentes.BotonAyuda(com.terapid.physiogestion.vista.componentes.Ayudas.INICIO_PACIENTE)
+                }
+            }
 
             if (amplia) {
                 // Pantalla ancha: ejercicios y citas a la izquierda; avisos, puntos y accesos a la derecha.
@@ -339,7 +346,7 @@ private fun Portada(
                     }
                 }
             }
-            PuntosCarrusel(pager, Modifier.padding(top = 18.dp))
+            NavegacionPaginas(pager, Modifier.padding(top = 18.dp))
         }
     }
 }
@@ -476,7 +483,7 @@ private fun EstanteEjercicios(
                 }
             }
         } else {
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CarruselHorizontal(contentPadding = PaddingValues(horizontal = 20.dp)) {
                 itemsIndexed(orden, key = { _, e -> e.value.id }) { _, (i, e) -> tarjeta(i, e, Modifier.animateItem(), 262.dp) }
             }
         }

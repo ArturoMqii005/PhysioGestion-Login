@@ -80,11 +80,11 @@ class EscalerasRepositorioTest {
     fun sinConexionQuedaPendienteYSeEnviaDespues() = runBlocking {
         hayConexion = false
         assertFalse(repositorio.registrar(resultado).enviada)
-        assertEquals(1, almacenamiento.pruebasEscalerasPendientes().size)
+        assertEquals(1, almacenamiento.pruebasEscalerasPendientes(1).size)
 
         hayConexion = true
         assertEquals(1, repositorio.enviarPendientes())
-        assertTrue(almacenamiento.pruebasEscalerasPendientes().isEmpty())
+        assertTrue(almacenamiento.pruebasEscalerasPendientes(1).isEmpty())
     }
 
     @Test
@@ -92,12 +92,12 @@ class EscalerasRepositorioTest {
         hayConexion = false
         repositorio.registrar(resultado.copy(duracionSegundos = 7)) // el servidor la rechazará (422)
         repositorio.registrar(resultado.copy(duracionSegundos = 50))
-        assertEquals(2, almacenamiento.pruebasEscalerasPendientes().size)
+        assertEquals(2, almacenamiento.pruebasEscalerasPendientes(1).size)
 
         hayConexion = true
         rechazadas += 7
         assertEquals(1, repositorio.enviarPendientes()) // la segunda sí llegó
-        assertTrue(almacenamiento.pruebasEscalerasPendientes().isEmpty())
+        assertTrue(almacenamiento.pruebasEscalerasPendientes(1).isEmpty())
         assertEquals(2, repositorio.historial().size) // las dos siguen en el teléfono
     }
 

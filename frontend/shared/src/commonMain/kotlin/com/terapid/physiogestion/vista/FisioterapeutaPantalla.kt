@@ -1,5 +1,8 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.Ayudas
+import com.terapid.physiogestion.vista.componentes.BotonAyuda
+import com.terapid.physiogestion.vista.componentes.CarruselHorizontal
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -111,7 +114,10 @@ fun FisioterapeutaPantalla(
             }
             BotonRedondo(Iconos.Salir, "Cerrar sesión", alCerrarSesion, tamano = 48.dp)
         }
-        if (alCambiarContrasena != null) BotonEnlace("Cambiar contraseña", alCambiarContrasena)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BotonAyuda(Ayudas.AGENDA_FISIO)
+            if (alCambiarContrasena != null) BotonEnlace("Cambiar contraseña", alCambiarContrasena)
+        }
     }
     if (avisos != null) {
         item { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
@@ -169,7 +175,7 @@ fun FisioterapeutaPantalla(
             estado.errorSeguimiento != null -> item { Text(estado.errorSeguimiento ?: "", color = ColoresPhysio.TextoSecundario) }
             estado.seguimiento.isEmpty() -> item { Text("Tus pacientes todavía no envían sesiones desde casa.", color = ColoresPhysio.TextoSecundario) }
             enFila -> item {
-                LazyRow(contentPadding = PaddingValues(end = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CarruselHorizontal(contentPadding = PaddingValues(end = 20.dp)) {
                     items(estado.seguimiento, key = { "sesion-${it.id}" }) { TarjetaSeguimiento(it, Modifier.animateItem()) }
                 }
             }
