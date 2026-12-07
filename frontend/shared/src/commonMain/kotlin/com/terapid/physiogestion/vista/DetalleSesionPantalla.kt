@@ -14,7 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -151,10 +151,10 @@ private fun Acciones(estado: DetalleSesionUiState, viewModel: DetalleSesionViewM
             Text("Guardar nota")
         }
     }
-    OutlinedButton(onClick = viewModel::abrirEdicion, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+    BotonContorno(onClick = viewModel::abrirEdicion, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text("Editar todos los datos de la sesión")
     }
-    OutlinedButton(
+    BotonContorno(
         onClick = viewModel::pedirConfirmacionEliminar,
         enabled = !estado.guardando,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -183,7 +183,7 @@ private fun FormularioEdicion(estado: DetalleSesionUiState, viewModel: DetalleSe
             minLines = 2,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = viewModel::cerrarEdicion, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            BotonContorno(onClick = viewModel::cerrarEdicion, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 Text("Cancelar")
             }
             Button(

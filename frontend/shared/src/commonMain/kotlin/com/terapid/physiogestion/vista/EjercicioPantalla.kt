@@ -34,7 +34,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.FilaEtiquetas
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -227,7 +228,7 @@ private fun BloquePreparado(estado: EjercicioUiState, viewModel: EjercicioViewMo
             Text("2. Quédate quieto unos segundos mientras se calibra el sensor.")
             Text("3. Haz cada repetición a ritmo constante: llega al ángulo indicado y regresa a la posición inicial.")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaEtiquetas {
             if (estado.usaCamara) Etiqueta("Cámara lista", ColoresPhysio.Exito)
             Etiqueta(
                 if (estado.hayAcelerometro) "Acelerómetro listo" else "Sin acelerómetro",
@@ -359,7 +360,7 @@ private fun BloqueEsperandoCamara(estado: EjercicioUiState, alCancelar: () -> Un
             }
         }
     }
-    OutlinedButton(onClick = alCancelar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancelar") }
+    BotonContorno(onClick = alCancelar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancelar") }
 }
 
 @Composable

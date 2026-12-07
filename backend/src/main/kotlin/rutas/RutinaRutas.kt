@@ -105,7 +105,8 @@ internal fun resumen(p: PacienteConocido, clinica: ClinicaServicio, sesiones: Se
     val fisioId = clinica.asignacionDe(p.pacienteId)?.fisioterapeutaId
     val rutina = clinica.rutinaDe(p.pacienteId)
     val recientes = sesiones.listar(setOf(p.pacienteId), 0, 5)
-    val proxima = clinica.proximasDe(p.pacienteId).firstOrNull { it.estado == EstadoCita.PENDIENTE || it.estado == EstadoCita.CONFIRMADA }
+    // La próxima de verdad: pendiente o confirmada y que todavía no termina (no «Ayer» ni una de hoy que ya pasó).
+    val proxima = clinica.proximasDe(p.pacienteId).firstOrNull { (it.estado == EstadoCita.PENDIENTE || it.estado == EstadoCita.CONFIRMADA) && !clinica.yaTermino(it) }
     return PacienteResumen(
         pacienteId = p.pacienteId,
         nombre = p.nombre,

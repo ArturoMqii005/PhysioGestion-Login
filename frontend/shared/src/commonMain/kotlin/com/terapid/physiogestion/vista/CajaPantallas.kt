@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +50,7 @@ import com.terapid.physiogestion.viewmodel.MisPagosViewModel
 import com.terapid.physiogestion.viewmodel.NuevoCobroViewModel
 import com.terapid.physiogestion.viewmodel.ParteEditable
 import com.terapid.physiogestion.viewmodel.PestanaCaja
+import com.terapid.physiogestion.vista.componentes.Interruptor
 import com.terapid.physiogestion.vista.componentes.BotonPildora
 import com.terapid.physiogestion.vista.componentes.Cargando
 import com.terapid.physiogestion.vista.componentes.CampoTexto
@@ -60,7 +60,8 @@ import com.terapid.physiogestion.vista.componentes.EncabezadoSecundario
 import com.terapid.physiogestion.vista.componentes.EncabezadoSeccion
 import com.terapid.physiogestion.vista.componentes.ErrorConReintento
 import com.terapid.physiogestion.vista.componentes.Etiqueta
-import com.terapid.physiogestion.vista.componentes.FilaDesplazable
+import com.terapid.physiogestion.vista.componentes.FilaOpciones
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import com.terapid.physiogestion.vista.componentes.Icono
 import com.terapid.physiogestion.vista.componentes.Iconos
 import com.terapid.physiogestion.vista.componentes.ListaAdaptable
@@ -94,7 +95,7 @@ fun CajaPantalla(
                     if (alRegresar != null) EncabezadoSecundario("Caja", alRegresar, texto) else EncabezadoSeccion("Caja", texto)
                     BotonPildora("Nuevo cobro", { alCobrar(null) }, Modifier.widthIn(max = 420.dp).fillMaxWidth(), icono = Iconos.Mas, violeta = true)
                     com.terapid.physiogestion.vista.componentes.BotonAyuda(com.terapid.physiogestion.vista.componentes.Ayudas.CAJA)
-                    FilaDesplazable {
+                    FilaOpciones {
                         PestanaCaja.entries.forEach { p ->
                             val texto = when (p) {
                                 PestanaCaja.POR_COBRAR -> if (e.porCobrar.isNotEmpty()) "Por cobrar (${e.porCobrar.size})" else p.etiqueta
@@ -174,7 +175,7 @@ fun CajaPantalla(
             CampoTexto(s.precio, { viewModel.cambiarEdicion(s.copy(precio = it.take(12))) }, "Precio en pesos", modifier = Modifier.fillMaxWidth(), teclado = KeyboardType.Decimal)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Se ofrece en la clínica", Modifier.weight(1f), color = ColoresPhysio.Texto)
-                Switch(checked = s.activo, onCheckedChange = { viewModel.cambiarEdicion(s.copy(activo = it)) })
+                Interruptor(s.activo, { viewModel.cambiarEdicion(s.copy(activo = it)) })
             }
             MensajeError(e.errorServicio)
             BotonPildora("Guardar", viewModel::guardarServicio, Modifier.fillMaxWidth(), icono = Iconos.Check, violeta = true)
@@ -383,17 +384,18 @@ fun NuevoCobroPantalla(viewModel: NuevoCobroViewModel, alRegresar: () -> Unit, a
                                 Text(pesos(r.importe), Modifier.width(96.dp), color = ColoresPhysio.Exito, fontWeight = FontWeight.SemiBold)
                             }
                         }
+                        // El concepto a todo lo ancho; abajo el precio y el botón (antes «Precio» se partía en «Preci / o»).
+                        CampoTexto(e.otroDescripcion, { viewModel.cambiarOtro(descripcion = it) }, "Otro concepto", modifier = Modifier.fillMaxWidth(), mayusculas = KeyboardCapitalization.Sentences)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CampoTexto(e.otroDescripcion, { viewModel.cambiarOtro(descripcion = it) }, "Otro concepto", modifier = Modifier.weight(1.4f), mayusculas = KeyboardCapitalization.Sentences)
-                            CampoTexto(e.otroPrecio, { viewModel.cambiarOtro(precio = it) }, "Precio", modifier = Modifier.weight(0.8f), teclado = KeyboardType.Decimal)
-                            TextButton(onClick = viewModel::agregarOtro, modifier = Modifier.heightIn(min = 48.dp)) { Text("Agregar") }
+                            CampoTexto(e.otroPrecio, { viewModel.cambiarOtro(precio = it) }, "Precio", modifier = Modifier.weight(1f), teclado = KeyboardType.Decimal)
+                            BotonContorno("Agregar", viewModel::agregarOtro)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Descuento", Modifier.weight(1f), color = ColoresPhysio.Texto)
-                            Switch(checked = e.conDescuento, onCheckedChange = { viewModel.alternarDescuento() })
+                            Interruptor(e.conDescuento, { viewModel.alternarDescuento() })
                         }
                         if (e.conDescuento) {
-                            FilaDesplazable { listOf(5, 10, 15, 20).forEach { pct -> ChipOpcion("$pct %", false, { viewModel.descuentoPorcentaje(pct) }) } }
+                            FilaOpciones { listOf(5, 10, 15, 20).forEach { pct -> ChipOpcion("$pct %", false, { viewModel.descuentoPorcentaje(pct) }) } }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CampoTexto(e.descuento, { viewModel.cambiarDescuento(monto = it) }, "Monto", modifier = Modifier.weight(0.7f), teclado = KeyboardType.Decimal)
                                 CampoTexto(e.motivoDescuento, { viewModel.cambiarDescuento(motivo = it) }, "Motivo (premio, convenio…)", modifier = Modifier.weight(1.3f), mayusculas = KeyboardCapitalization.Sentences)
@@ -436,7 +438,7 @@ fun NuevoCobroPantalla(viewModel: NuevoCobroViewModel, alRegresar: () -> Unit, a
                     TarjetaSuave {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("¿Necesita factura?", Modifier.weight(1f), color = ColoresPhysio.Texto)
-                            Switch(checked = e.requiereFactura, onCheckedChange = { viewModel.cambiarFactura(requiere = it) })
+                            Interruptor(e.requiereFactura, { viewModel.cambiarFactura(requiere = it) })
                         }
                         if (e.requiereFactura) CampoTexto(e.rfc, { viewModel.cambiarFactura(rfc = it) }, "RFC", modifier = Modifier.fillMaxWidth(), mayusculas = KeyboardCapitalization.Characters)
                         CampoTexto(e.nota, viewModel::cambiarNota, "Nota (opcional)", modifier = Modifier.fillMaxWidth(), mayusculas = KeyboardCapitalization.Sentences)
@@ -508,13 +510,13 @@ private fun FormaDePago(
             Text("Forma de pago $numero", Modifier.weight(1f), color = ColoresPhysio.Lila, fontWeight = FontWeight.SemiBold)
             TextButton(onClick = alQuitar, modifier = Modifier.heightIn(min = 40.dp)) { Text("Quitar") }
         }
-        FilaDesplazable { MetodoPago.entries.forEach { m -> ChipOpcion(m.nombre, parte.metodo == m, { alElegir(m) }) } }
+        FilaOpciones { MetodoPago.entries.forEach { m -> ChipOpcion(m.nombre, parte.metodo == m, { alElegir(m) }) } }
         Text(parte.metodo.ayuda, color = ColoresPhysio.TextoSecundario, fontSize = 13.sp)
         if (!unica) CampoTexto(parte.monto, { alCambiar(parte.copy(monto = it.take(12))) }, "Monto de esta parte", modifier = Modifier.fillMaxWidth(), teclado = KeyboardType.Decimal)
         when {
             parte.metodo == MetodoPago.EFECTIVO -> {
                 CampoTexto(parte.recibido, { alCambiar(parte.copy(recibido = it.take(12))) }, "¿Con cuánto pagó?", modifier = Modifier.fillMaxWidth(), teclado = KeyboardType.Decimal)
-                FilaDesplazable {
+                FilaOpciones {
                     ChipOpcion("Exacto", parte.recibido.isEmpty() || centavosDe(parte.recibido) == parte.montoCentavos, { alCambiar(parte.copy(recibido = textoDeCentavos(parte.montoCentavos))) })
                     listOf(20_000L, 50_000L, 100_000L, 200_000L).filter { it > parte.montoCentavos }.take(3).forEach { b ->
                         ChipOpcion(pesos(b).removeSuffix(".00"), centavosDe(parte.recibido) == b, { alCambiar(parte.copy(recibido = textoDeCentavos(b))) })
@@ -527,12 +529,12 @@ private fun FormaDePago(
                     CampoTexto(parte.ultimos4, { alCambiar(parte.copy(ultimos4 = it.filter(Char::isDigit).take(4))) }, "Últimos 4", modifier = Modifier.weight(0.8f), teclado = KeyboardType.Number)
                     CampoTexto(parte.autorizacion, { alCambiar(parte.copy(autorizacion = it.uppercase().filter(Char::isLetterOrDigit).take(12))) }, "Autorización", modifier = Modifier.weight(1.2f), mayusculas = KeyboardCapitalization.Characters)
                 }
-                FilaDesplazable {
+                FilaOpciones {
                     listOf("Clip", "Mercado Pago", "Terminal del banco").forEach { t -> ChipOpcion(t, parte.terminal == t, { alCambiar(parte.copy(terminal = t)) }) }
                 }
                 if (parte.metodo == MetodoPago.TARJETA_CREDITO) {
                     Text("¿A meses sin intereses?", color = ColoresPhysio.Texto, fontSize = 14.sp)
-                    FilaDesplazable {
+                    FilaOpciones {
                         ChipOpcion("Una sola exhibición", parte.meses == null, { alCambiar(parte.copy(meses = null)) })
                         listOf(3, 6, 9, 12).forEach { m -> ChipOpcion("$m meses", parte.meses == m, { alCambiar(parte.copy(meses = m)) }) }
                     }
@@ -546,7 +548,7 @@ private fun FormaDePago(
                         MetodoPago.ASEGURADORA -> listOf("GNP", "AXA", "MetLife", "Seguros Monterrey")
                         else -> emptyList()
                     }
-                    if (sugeridas.isNotEmpty()) FilaDesplazable { sugeridas.forEach { s -> ChipOpcion(s, parte.institucion == s, { alCambiar(parte.copy(institucion = s)) }) } }
+                    if (sugeridas.isNotEmpty()) FilaOpciones { sugeridas.forEach { s -> ChipOpcion(s, parte.institucion == s, { alCambiar(parte.copy(institucion = s)) }) } }
                     CampoTexto(parte.institucion, { alCambiar(parte.copy(institucion = it.take(60))) }, etq, modifier = Modifier.fillMaxWidth(), mayusculas = KeyboardCapitalization.Words)
                 }
                 parte.metodo.etiquetaReferencia?.let { etq ->

@@ -597,6 +597,7 @@ fun NavegacionPrincipal() {
 
         composable<RutaRutina> { entrada ->
             val usuario = sesion?.usuario ?: return@composable
+            val saldoRutina by viewModel(key = "saldo-rutina") { RecompensasViewModel(Dependencias.extras) }.estado.collectAsStateWithLifecycle()
             ConBarra { RutinaPantalla(
                 usuario = usuario,
                 viewModel = viewModel(entrada) { crearRutinaViewModel(usuario) },
@@ -604,6 +605,7 @@ fun NavegacionPrincipal() {
                 // El argumento viaja dentro de la ruta tipada: RutaEjercicio(idEjercicio = 3).
                 alMedirEjercicio = { id -> navegador.navigate(RutaEjercicio(id)) },
                 alVerHistorial = { navegador.navigate(RutaHistorial) },
+                saldo = saldoRutina.saldo,
             ) }
         }
 
@@ -675,6 +677,7 @@ fun NavegacionPrincipal() {
 
         composable<RutaPerfil> {
             val usuario = sesion?.usuario ?: return@composable
+            val saldoPerfil by viewModel(key = "saldo-perfil") { RecompensasViewModel(Dependencias.extras) }.estado.collectAsStateWithLifecycle()
             ConBarra { PerfilPantalla(
                 usuario = usuario,
                 viewModel = viewModel {
@@ -693,6 +696,7 @@ fun NavegacionPrincipal() {
                 alAbrirAcompanantes = { navegador.navigate(RutaAcompanantes) },
                 exportar = viewModel { ExportarHistorialViewModel(Dependencias.extras, usuario.nombre) },
                 alAbrirPagos = { navegador.navigate(RutaMisPagos) },
+                saldo = saldoPerfil.saldo,
             ) }
         }
     }

@@ -1,5 +1,6 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.CuadriculaOpciones
 import com.terapid.physiogestion.vista.componentes.FilaDesplazable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -131,21 +132,7 @@ private fun ContenidoReagendar(e: ReagendaUiState, c: ReagendaControlador, hoy: 
         when {
             e.cargandoHoras -> CircularProgressIndicator(Modifier.size(24.dp), color = ColoresPhysio.Lila)
             e.horas.isEmpty() -> Text("No hay horas libres ese día. Prueba con otro.", color = ColoresPhysio.Pendiente, fontSize = 14.sp)
-            else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                e.horas.forEach { h ->
-                    val elegida = h == e.hora
-                    Text(
-                        h,
-                        Modifier.clip(RoundedCornerShape(50))
-                            .background(if (elegida) ColoresPhysio.Violeta else Color.Transparent)
-                            .border(1.dp, if (elegida) ColoresPhysio.Violeta else ColoresPhysio.BordeFuerte, RoundedCornerShape(50))
-                            .tocable("Hora $h", alPulsar = { c.elegirHora(h) })
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        color = if (elegida) Color.White else ColoresPhysio.Texto,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+            else -> CuadriculaOpciones(e.horas, columnas = 4, texto = { it }, elegida = { it == e.hora }, alElegir = { h -> c.elegirHora(h) })
         }
     } else {
         Text("¿Quién puede atenderla a la misma hora?", fontWeight = FontWeight.SemiBold, color = ColoresPhysio.Texto)

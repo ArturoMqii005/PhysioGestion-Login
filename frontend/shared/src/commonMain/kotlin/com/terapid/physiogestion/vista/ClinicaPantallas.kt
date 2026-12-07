@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.BotonContorno
+import com.terapid.physiogestion.vista.componentes.CuadriculaOpciones
+import com.terapid.physiogestion.vista.componentes.FilaEtiquetas
+import com.terapid.physiogestion.vista.componentes.FilaOpciones
+import com.terapid.physiogestion.vista.componentes.ChipOpcion
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -114,32 +117,25 @@ fun AgendarCitaPantalla(viewModel: AgendarCitaViewModel, alRegresar: () -> Unit,
 
         TarjetaPhysio {
             Text("Fisioterapeuta", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilaOpciones {
                 e.fisioterapeutas.forEach { f ->
-                    FilterChip(selected = e.fisioterapeutaId == f.id, onClick = { viewModel.elegirFisioterapeuta(f.id) }, label = { Text(f.nombre) }, modifier = Modifier.heightIn(min = 48.dp))
+                    ChipOpcion(f.nombre, e.fisioterapeutaId == f.id, { viewModel.elegirFisioterapeuta(f.id) })
                 }
             }
             Text("Día", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             FilaDesplazable {
                 e.dias.forEach { d ->
-                    FilterChip(selected = e.fecha == d, onClick = { viewModel.elegirFecha(d) }, label = { Text(ReglasAgenda.etiquetaDia(d, e.hoy)) }, modifier = Modifier.heightIn(min = 48.dp))
+                    ChipOpcion(ReglasAgenda.etiquetaDia(d, e.hoy), e.fecha == d, { viewModel.elegirFecha(d) })
                 }
             }
-            Text("Duración", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ReglasAgenda.DURACIONES.forEach { d ->
-                    FilterChip(selected = e.duracion == d, onClick = { viewModel.elegirDuracion(d) }, label = { Text("$d min") }, modifier = Modifier.heightIn(min = 48.dp))
-                }
-            }
+            Text("Duración (minutos)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            // Todas del mismo ancho y en una sola fila (antes «60 min» se partía en tres renglones).
+            CuadriculaOpciones(ReglasAgenda.DURACIONES, columnas = ReglasAgenda.DURACIONES.size, texto = { "$it" }, elegida = { e.duracion == it }, alElegir = viewModel::elegirDuracion)
             Text("Hora", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             when {
                 e.cargandoHoras -> Cargando("Buscando horas libres…")
                 e.horasLibres.isEmpty() -> Text("No hay horas libres ese día. Prueba otro día u otro fisioterapeuta.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    e.horasLibres.forEach { h ->
-                        FilterChip(selected = e.hora == h, onClick = { viewModel.elegirHora(h) }, label = { Text(h) }, modifier = Modifier.heightIn(min = 48.dp))
-                    }
-                }
+                else -> CuadriculaOpciones(e.horasLibres, columnas = 4, texto = { it }, elegida = { e.hora == it }, alElegir = viewModel::elegirHora)
             }
         }
 
@@ -198,7 +194,7 @@ private fun FilaPaciente(p: PacienteResumen, hoy: String, fisioterapeutaId: Int?
             }
             p.semaforo?.let { Etiqueta(it.etiqueta, it.color) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaEtiquetas {
             // El fisioterapeuta también ve a quien tiene cita con él aunque lo lleve otro.
             if (fisioterapeutaId != null && p.fisioterapeutaId != fisioterapeutaId) Etiqueta("Tiene cita contigo", ColoresPhysio.Lila)
             if (!p.tieneCuenta) Etiqueta("Sin cuenta", ColoresPhysio.Pendiente)
@@ -239,19 +235,13 @@ fun FichaPacientePantalla(
                     Text(r.fisioterapeuta ?: "Sin asignar", color = if (r.fisioterapeuta == null) ColoresPhysio.Pendiente else MaterialTheme.colorScheme.onSurface)
                     if (viewModel.puedeAsignar) {
                         Text("Cambiar a:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilaOpciones {
                             e.fisioterapeutas.forEach { f ->
-                                FilterChip(
-                                    selected = r.fisioterapeutaId == f.id,
-                                    onClick = { viewModel.asignar(f.id) },
-                                    enabled = !e.asignando,
-                                    label = { Text(f.nombre) },
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                )
+                                ChipOpcion(f.nombre, r.fisioterapeutaId == f.id, { viewModel.asignar(f.id) }, habilitado = !e.asignando)
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilaEtiquetas {
                         Etiqueta(if (r.tieneCuenta) "Usa la app" else "Sin cuenta en la app", if (r.tieneCuenta) ColoresPhysio.Exito else ColoresPhysio.Pendiente)
                         r.cumplimientoPromedio?.let { Etiqueta("Cumplimiento $it %", ColoresPhysio.AzulClaro) }
                     }
@@ -260,7 +250,7 @@ fun FichaPacientePantalla(
 
                 if (ficha.citas.isNotEmpty()) {
                     Text("Próximas citas", style = MaterialTheme.typography.titleMedium)
-                    ficha.citas.forEach { TarjetaCita(it, mostrarFisioterapeuta = true) }
+                    ficha.citas.forEach { TarjetaCita(it, mostrarFisioterapeuta = true, hoy = hoy) }
                 }
 
                 if (!viewModel.puedeAsignar || ficha.rutina != null) {
@@ -277,7 +267,7 @@ fun FichaPacientePantalla(
                             }
                         }
                         if (puedeEditarRutina) {
-                            OutlinedButton(onClick = alEditarRutina, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            BotonContorno(onClick = alEditarRutina, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                 Text(if (rutina == null) "Asignar rutina" else "Modificar rutina")
                             }
                         }
@@ -353,7 +343,7 @@ fun EditarRutinaPantalla(viewModel: EditarRutinaViewModel, alRegresar: () -> Uni
 
         Text("Ejercicios (${b.items.size} de 10)", style = MaterialTheme.typography.titleMedium)
         b.items.forEachIndexed { i, item -> TarjetaItemRutina(item, primero = i == 0, viewModel) }
-        OutlinedButton(onClick = viewModel::abrirCatalogo, enabled = b.items.size < 10, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        BotonContorno(onClick = viewModel::abrirCatalogo, enabled = b.items.size < 10, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("+ Agregar ejercicio del catálogo")
         }
         MensajeError(e.error)

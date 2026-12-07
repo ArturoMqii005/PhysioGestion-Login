@@ -12,7 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -366,7 +366,7 @@ fun AvisoPrivacidadPantalla(
                 }
                 MensajeError(e.error)
                 BotonPrincipal("Acepto", e.enviando, viewModel::aceptar, habilitado = e.leido)
-                OutlinedButton(onClick = alRechazar, enabled = !e.enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                BotonContorno(onClick = alRechazar, enabled = !e.enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text("No acepto · cerrar sesión")
                 }
             }

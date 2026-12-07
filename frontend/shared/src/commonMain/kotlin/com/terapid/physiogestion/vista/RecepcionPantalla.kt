@@ -24,7 +24,6 @@ import com.terapid.physiogestion.modelo.fechaIsoLegible
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import com.terapid.physiogestion.modelo.Cita
 import com.terapid.physiogestion.vista.componentes.AccionCita
 import com.terapid.physiogestion.vista.componentes.BotonEnlace

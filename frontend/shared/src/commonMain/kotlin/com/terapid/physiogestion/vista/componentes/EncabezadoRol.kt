@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,7 +34,7 @@ fun EncabezadoRol(
                 Text("PhysioGestion", color = ColoresPhysio.Lila, style = MaterialTheme.typography.labelLarge)
                 Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
-            OutlinedButton(onClick = alCerrarSesion, modifier = Modifier.heightIn(min = 48.dp)) {
+            BotonContorno(onClick = alCerrarSesion, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Cerrar sesión")
             }
         }

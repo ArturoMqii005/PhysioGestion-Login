@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,11 +32,19 @@ fun TarjetaCita(
     cita: Cita,
     mostrarFisioterapeuta: Boolean,
     resaltada: Boolean = false,
+    /** Si se da (fecha de hoy «2026-12-07»), la tarjeta dice el día: «Hoy», «Mañana», «Mar 08/12». */
+    hoy: String? = null,
     acciones: (@Composable RowScope.() -> Unit)? = null,
 ) {
     TarjetaPhysio(borde = if (resaltada) ColoresPhysio.Lila else MaterialTheme.colorScheme.outline) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(84.dp)) {
+                if (hoy != null && cita.fecha.length >= 10) {
+                    Text(
+                        com.terapid.physiogestion.servicio.ReglasAgenda.etiquetaDia(cita.fecha, hoy),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    )
+                }
                 Text(cita.hora, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ColoresPhysio.Lila)
                 Text("${cita.duracionMinutos} min", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -49,7 +56,7 @@ fun TarjetaCita(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilaEtiquetas {
             Etiqueta(cita.estado.etiqueta, cita.estado.color)
             if (resaltada) Etiqueta("Siguiente", ColoresPhysio.Lila)
             if (cita.pacienteId == null) Etiqueta("Sin cuenta en la app", ColoresPhysio.TextoSecundario)
@@ -64,7 +71,7 @@ fun TarjetaCita(
 /** Botón compacto para las acciones de una cita. */
 @Composable
 fun RowScope.AccionCita(texto: String, alPulsar: () -> Unit, habilitado: Boolean = true) {
-    OutlinedButton(
+    BotonContorno(
         onClick = alPulsar,
         enabled = habilitado,
         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
