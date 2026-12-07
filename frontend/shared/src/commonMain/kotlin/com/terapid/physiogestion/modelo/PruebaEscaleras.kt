@@ -17,6 +17,8 @@ data class PruebaEscaleras(
     val pasos: Int?,
     val duracionSegundos: Int,
     val enviado: Boolean = false,
+    /** Paciente dueño de la prueba. */
+    val pacienteId: Int = 0,
 ) {
     val metrosSubidos: Float get() = alturaSubidaCm / 100f
 

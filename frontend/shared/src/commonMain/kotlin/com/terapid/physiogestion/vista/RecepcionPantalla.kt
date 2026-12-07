@@ -1,5 +1,10 @@
 package com.terapid.physiogestion.vista
 
+import androidx.compose.foundation.layout.Column
+import com.terapid.physiogestion.vista.componentes.Ayudas
+import com.terapid.physiogestion.vista.componentes.BotonAyuda
+import com.terapid.physiogestion.vista.componentes.Iconos
+import androidx.compose.ui.unit.sp
 import com.terapid.physiogestion.viewmodel.ResumenAvisosViewModel
 import com.terapid.physiogestion.vista.componentes.TarjetaActivarNotificaciones
 import com.terapid.physiogestion.vista.componentes.TarjetaAvisosSinLeer
@@ -58,6 +63,10 @@ import com.terapid.physiogestion.vista.componentes.TarjetaDato
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.componentes.plural
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.layout.widthIn
 
 /** VISTA del rol RECEPCIONISTA: agenda de toda la clínica, agrupada por fisioterapeuta. */
 @Composable
@@ -72,38 +81,51 @@ fun RecepcionPantalla(
     alAbrirPacientes: () -> Unit = {},
     avisos: ResumenAvisosViewModel? = null,
     alAbrirAvisos: () -> Unit = {},
+    alAbrirCanjes: (() -> Unit)? = null,
+    /** Abre la caja para cobrar (con la cita, si se cobra desde la agenda). */
+    alCobrar: ((citaId: Int?) -> Unit)? = null,
+    alAbrirAnuncios: (() -> Unit)? = null,
 ) {
     val resumenAvisos by avisos.resumenOVacio.collectAsStateWithLifecycle()
     val notificaciones by avisos.notificacionesOVacio.collectAsStateWithLifecycle()
     if (avisos != null) VigilarAvisos(avisos)
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item { EncabezadoRol("Agenda de la clínica", usuario, alCerrarSesion, alCambiarContrasena, resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null }) }
-            if (avisos != null) {
-                item { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
-                item { TarjetaActivarNotificaciones(notificaciones, "Te avisamos cuando un paciente cancele su cita desde la app, para ofrecer esa hora a alguien más.", avisos::activarNotificaciones) }
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = alAgendar, modifier = Modifier.weight(1f).heightIn(min = 52.dp), colors = ButtonDefaults.buttonColors(containerColor = ColoresPhysio.Violeta)) {
-                        Text("Agendar cita", fontWeight = FontWeight.Bold)
-                    }
-                    OutlinedButton(onClick = alAbrirPacientes, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Pacientes") }
+            completo {
+                Column {
+                    EncabezadoRol("Agenda de la clínica", usuario, alCerrarSesion, alCambiarContrasena, resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null })
+                    BotonAyuda(Ayudas.RECEPCION)
                 }
             }
-            item {
+            if (avisos != null) {
+                completo { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
+                completo { TarjetaActivarNotificaciones(notificaciones, "Te avisamos cuando un paciente cancele su cita desde la app, para ofrecer esa hora a alguien más.", avisos::activarNotificaciones) }
+            }
+            // Lo que más hace recepción, a un toque (pidieron que la app sea más fácil).
+            completo {
+                AtajosRecepcion(
+                    buildList {
+                        if (alCobrar != null) add(Atajo("Cobrar", "Registrar un pago", Iconos.Dinero, violeta = true) { alCobrar(null) })
+                        add(Atajo("Agendar cita", "Para un paciente", Iconos.Agenda, violeta = alCobrar == null, alPulsar = alAgendar))
+                        add(Atajo("Pacientes", "Buscar o registrar", Iconos.Pacientes, alPulsar = alAbrirPacientes))
+                        if (alAbrirAnuncios != null) add(Atajo("Anuncio", "Avisar a todos", Iconos.Anuncios, alPulsar = alAbrirAnuncios))
+                        if (alAbrirCanjes != null) add(Atajo("Canjes", "Puntos y premios", Iconos.Regalo, alPulsar = alAbrirCanjes))
+                    },
+                )
+            }
+            completo {
                 SelectorDia(estado.etiquetaDia, { viewModel.cambiarDia(-1) }, { viewModel.cambiarDia(1) }, if (estado.fecha != estado.hoy) viewModel::irAHoy else null)
             }
-            estado.aviso?.let { item { MensajeInfo(it) } }
+            estado.aviso?.let { completo { MensajeInfo(it) } }
 
             when {
-                estado.cargando -> item { Cargando("Cargando agenda…") }
-                estado.error != null -> item { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
+                estado.cargando -> completo { Cargando("Cargando agenda…") }
+                estado.error != null -> completo { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
                 else -> {
                     // Cuántas citas hay en cada estado, dos tarjetas por fila.
                     items(EstadoCita.entries.chunked(2)) { par ->
@@ -114,7 +136,7 @@ fun RecepcionPantalla(
                         }
                     }
                     estado.porFisioterapeuta.forEach { (fisioterapeuta, citas) ->
-                        item {
+                        completo {
                             Text(
                                 "$fisioterapeuta · ${citas.size} citas",
                                 style = MaterialTheme.typography.titleMedium,
@@ -124,6 +146,9 @@ fun RecepcionPantalla(
                         items(citas, key = { it.id }) { cita ->
                             val ocupada = estado.procesando == cita.id
                             TarjetaCita(cita, mostrarFisioterapeuta = false) {
+                                if (alCobrar != null && (cita.estado == EstadoCita.CONFIRMADA || cita.estado == EstadoCita.ATENDIDA)) {
+                                    AccionCita("Cobrar", { alCobrar(cita.id) }, !ocupada)
+                                }
                                 if (cita.estado == EstadoCita.PENDIENTE) AccionCita("Confirmar", { viewModel.confirmar(cita) }, !ocupada)
                                 AccionCita("Reprogramar", { alReprogramar(cita) }, !ocupada)
                                 AccionCita("Cancelar", { viewModel.pedirCancelar(cita) }, !ocupada)
@@ -131,7 +156,7 @@ fun RecepcionPantalla(
                         }
                     }
                     if (estado.citas.isEmpty()) {
-                        item { Text("No hay citas este día.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        completo { Text("No hay citas este día.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
@@ -194,6 +219,39 @@ private fun TarjetaInvitarPaciente(viewModel: InvitacionesViewModel) {
                         Modifier.padding(start = 8.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Botón grande de la pantalla de inicio de recepción. */
+private class Atajo(
+    val titulo: String,
+    val texto: String,
+    val icono: androidx.compose.ui.graphics.vector.ImageVector,
+    val violeta: Boolean = false,
+    val alPulsar: () -> Unit,
+)
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AtajosRecepcion(atajos: List<Atajo>) {
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        maxItemsInEachRow = 5,
+    ) {
+        atajos.forEach { a ->
+            com.terapid.physiogestion.vista.componentes.TarjetaSuave(
+                Modifier.widthIn(min = 150.dp, max = 260.dp).weight(1f),
+                fondo = if (a.violeta) ColoresPhysio.Violeta else ColoresPhysio.Superficie,
+                borde = if (a.violeta) ColoresPhysio.Violeta else ColoresPhysio.Borde,
+                alPulsar = a.alPulsar,
+            ) {
+                com.terapid.physiogestion.vista.componentes.Icono(a.icono, null, tamano = 26.dp, color = if (a.violeta) androidx.compose.ui.graphics.Color.White else ColoresPhysio.Lila)
+                Text(a.titulo, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = if (a.violeta) androidx.compose.ui.graphics.Color.White else ColoresPhysio.Texto)
+                Text(a.texto, fontSize = 13.sp, color = if (a.violeta) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else ColoresPhysio.TextoSecundario)
             }
         }
     }

@@ -1,5 +1,12 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.Ayudas
+import com.terapid.physiogestion.vista.componentes.BotonAyuda
+import com.terapid.physiogestion.vista.componentes.CarruselHorizontal
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.terapid.physiogestion.dependencias.Dependencias
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +23,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -70,6 +81,7 @@ import com.terapid.physiogestion.vista.tema.ColoresPhysio
  * VISTA del rol FISIOTERAPEUTA (v1.5): el aviso de dolor alto hasta arriba, su día
  * como línea de tiempo con la marca de «Ahora» y lo que sus pacientes hicieron en casa.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FisioterapeutaPantalla(
     usuario: Usuario,
@@ -81,85 +93,132 @@ fun FisioterapeutaPantalla(
     alAbrirAvisos: () -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    var noPuedo by remember { mutableStateOf<Cita?>(null) }
+    noPuedo?.let { c ->
+        DialogoReagendar(Dependencias.clinica, c, esFisioterapeuta = true, hoy = estado.hoy, alCerrar = { noPuedo = null }, alCambiar = viewModel::cargar)
+    }
     val resumenAvisos by avisos.resumenOVacio.collectAsStateWithLifecycle()
     val notificaciones by avisos.notificacionesOVacio.collectAsStateWithLifecycle()
     if (avisos != null) VigilarAvisos(avisos)
     val ahora = formatearFechaHora(ahoraEnMilisegundos())
     val horaActual = ahora.takeLast(5)
 
+    // Agenda (línea de tiempo) y lo que hicieron en casa. En el teléfono, una sola lista;
+    // en una pantalla ancha, dos paneles lado a lado (la línea de tiempo no se estira).
+    fun LazyListScope.cabecera() {
+    item {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(ahora.substringBefore(" "), color = ColoresPhysio.TextoSecundario, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(saludo(horaActual) + ", " + primerNombre(usuario.nombre), style = MaterialTheme.typography.headlineMedium, color = ColoresPhysio.Texto)
+            }
+            BotonRedondo(Iconos.Salir, "Cerrar sesión", alCerrarSesion, tamano = 48.dp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BotonAyuda(Ayudas.AGENDA_FISIO)
+            if (alCambiarContrasena != null) BotonEnlace("Cambiar contraseña", alCambiarContrasena)
+        }
+    }
+    if (avisos != null) {
+        item { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
+        item { TarjetaActivarNotificaciones(notificaciones, "Te avisamos en cuanto un paciente termine su sesión con dolor alto, aunque tengas la app cerrada.", avisos::activarNotificaciones) }
+    }
+    item {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Cifra("${estado.citas.size}", if (estado.fecha == estado.hoy) "citas hoy" else "citas", ColoresPhysio.Texto, Modifier.weight(1f))
+            Cifra("${estado.cuantas(EstadoCita.ATENDIDA)}", "atendidas", ColoresPhysio.Exito, Modifier.weight(1f))
+            Cifra("${estado.seguimiento.count { it.semaforo == Semaforo.ROJO }}", "en rojo", ColoresPhysio.Alerta, Modifier.weight(1f))
+        }
+    }
+    item {
+        SelectorDia(estado.etiquetaDia, { viewModel.cambiarDia(-1) }, { viewModel.cambiarDia(1) }, if (estado.fecha != estado.hoy) viewModel::irAHoy else null)
+    }
+    estado.aviso?.let { item { MensajeInfo(it) } }
+    }
+
+    fun LazyListScope.agenda() {
+        when {
+            estado.cargando -> item { Cargando("Cargando tu agenda…") }
+            estado.error != null -> item { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
+            else -> {
+                item { TituloSeccion(if (estado.fecha == estado.hoy) "Tu día" else "Agenda · ${estado.etiquetaDia}") }
+                if (estado.citas.isEmpty()) {
+                    item { Text("No tienes citas registradas este día.", color = ColoresPhysio.TextoSecundario) }
+                }
+                val siguiente = estado.siguiente
+                val indiceAhora = if (estado.fecha == estado.hoy) estado.citas.indexOfFirst { it.hora > horaActual }.let { if (it < 0) estado.citas.size else it } else -1
+                estado.citas.forEachIndexed { i, cita ->
+                    if (i == indiceAhora && estado.citas.isNotEmpty()) item(key = "ahora") { MarcaAhora(horaActual) }
+                    item(key = cita.id) {
+                        FilaLineaDeTiempo(
+                            cita = cita,
+                            destacada = cita.id == siguiente?.id,
+                            ultima = i == estado.citas.lastIndex,
+                            puedeMarcar = estado.puedeMarcarAsistencia,
+                            procesando = estado.procesando == cita.id,
+                            alAtendida = { viewModel.marcarAsistencia(cita, llego = true) },
+                            alNoAsistio = { viewModel.marcarAsistencia(cita, llego = false) },
+                            alNoPuedo = { noPuedo = cita },
+                        )
+                    }
+                }
+                if (indiceAhora == estado.citas.size && estado.citas.isNotEmpty()) item(key = "ahora") { MarcaAhora(horaActual) }
+            }
+        }
+    }
+
+    fun LazyListScope.desdeCasa(enFila: Boolean) {
+        if (estado.cargando || estado.error != null) return
+        // Seguimiento remoto: lo que los pacientes registraron en casa (GET /sesiones).
+        item { TituloSeccion("Desde casa", alPulsar = alAbrirPacientes) }
+        when {
+            estado.errorSeguimiento != null -> item { Text(estado.errorSeguimiento ?: "", color = ColoresPhysio.TextoSecundario) }
+            estado.seguimiento.isEmpty() -> item { Text("Tus pacientes todavía no envían sesiones desde casa.", color = ColoresPhysio.TextoSecundario) }
+            enFila -> item {
+                CarruselHorizontal(contentPadding = PaddingValues(end = 20.dp)) {
+                    items(estado.seguimiento, key = { "sesion-${it.id}" }) { TarjetaSeguimiento(it, Modifier.animateItem()) }
+                }
+            }
+            else -> item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    estado.seguimiento.forEach { TarjetaSeguimiento(it) }
+                }
+            }
+        }
+        if (estado.escaleras.isNotEmpty()) {
+            item { TituloSeccion("Pruebas de escaleras") }
+            items(estado.escaleras.take(6), key = { "escaleras-${it.id}" }) { TarjetaEscaleras(it) }
+        }
+    }
+
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(ahora.substringBefore(" "), color = ColoresPhysio.TextoSecundario, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(saludo(horaActual) + ", " + primerNombre(usuario.nombre), style = MaterialTheme.typography.headlineMedium, color = ColoresPhysio.Texto)
-                    }
-                    BotonRedondo(Iconos.Salir, "Cerrar sesión", alCerrarSesion, tamano = 48.dp)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth < 1000.dp) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    cabecera()
+                    agenda()
+                    desdeCasa(enFila = true)
                 }
-                if (alCambiarContrasena != null) BotonEnlace("Cambiar contraseña", alCambiarContrasena)
-            }
-            if (avisos != null) {
-                item { TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos) }
-                item { TarjetaActivarNotificaciones(notificaciones, "Te avisamos en cuanto un paciente termine su sesión con dolor alto, aunque tengas la app cerrada.", avisos::activarNotificaciones) }
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Cifra("${estado.citas.size}", if (estado.fecha == estado.hoy) "citas hoy" else "citas", ColoresPhysio.Texto, Modifier.weight(1f))
-                    Cifra("${estado.cuantas(EstadoCita.ATENDIDA)}", "atendidas", ColoresPhysio.Exito, Modifier.weight(1f))
-                    Cifra("${estado.seguimiento.count { it.semaforo == Semaforo.ROJO }}", "en rojo", ColoresPhysio.Alerta, Modifier.weight(1f))
-                }
-            }
-            item {
-                SelectorDia(estado.etiquetaDia, { viewModel.cambiarDia(-1) }, { viewModel.cambiarDia(1) }, if (estado.fecha != estado.hoy) viewModel::irAHoy else null)
-            }
-            estado.aviso?.let { item { MensajeInfo(it) } }
-
-            when {
-                estado.cargando -> item { Cargando("Cargando tu agenda…") }
-                estado.error != null -> item { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
-                else -> {
-                    item { TituloSeccion(if (estado.fecha == estado.hoy) "Tu día" else "Agenda · ${estado.etiquetaDia}") }
-                    if (estado.citas.isEmpty()) {
-                        item { Text("No tienes citas registradas este día.", color = ColoresPhysio.TextoSecundario) }
+            } else {
+                Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1.15f).fillMaxHeight(),
+                        contentPadding = PaddingValues(start = 28.dp, end = 14.dp, top = 12.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        cabecera()
+                        agenda()
                     }
-                    val siguiente = estado.siguiente
-                    val indiceAhora = if (estado.fecha == estado.hoy) estado.citas.indexOfFirst { it.hora > horaActual }.let { if (it < 0) estado.citas.size else it } else -1
-                    estado.citas.forEachIndexed { i, cita ->
-                        if (i == indiceAhora && estado.citas.isNotEmpty()) item(key = "ahora") { MarcaAhora(horaActual) }
-                        item(key = cita.id) {
-                            FilaLineaDeTiempo(
-                                cita = cita,
-                                destacada = cita.id == siguiente?.id,
-                                ultima = i == estado.citas.lastIndex,
-                                puedeMarcar = estado.puedeMarcarAsistencia,
-                                procesando = estado.procesando == cita.id,
-                                alAtendida = { viewModel.marcarAsistencia(cita, llego = true) },
-                                alNoAsistio = { viewModel.marcarAsistencia(cita, llego = false) },
-                            )
-                        }
-                    }
-                    if (indiceAhora == estado.citas.size && estado.citas.isNotEmpty()) item(key = "ahora") { MarcaAhora(horaActual) }
-
-                    // Seguimiento remoto: lo que los pacientes registraron en casa (GET /sesiones).
-                    item { TituloSeccion("Desde casa", alPulsar = alAbrirPacientes) }
-                    when {
-                        estado.errorSeguimiento != null -> item { Text(estado.errorSeguimiento ?: "", color = ColoresPhysio.TextoSecundario) }
-                        estado.seguimiento.isEmpty() -> item { Text("Tus pacientes todavía no envían sesiones desde casa.", color = ColoresPhysio.TextoSecundario) }
-                        else -> item {
-                            LazyRow(contentPadding = PaddingValues(end = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(estado.seguimiento, key = { "sesion-${it.id}" }) { TarjetaSeguimiento(it, Modifier.animateItem()) }
-                            }
-                        }
-                    }
-
-                    if (estado.escaleras.isNotEmpty()) {
-                        item { TituloSeccion("Pruebas de escaleras") }
-                        items(estado.escaleras.take(6), key = { "escaleras-${it.id}" }) { TarjetaEscaleras(it) }
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentPadding = PaddingValues(start = 14.dp, end = 28.dp, top = 12.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        desdeCasa(enFila = false)
                     }
                 }
             }
@@ -210,6 +269,7 @@ private fun FilaLineaDeTiempo(
     procesando: Boolean,
     alAtendida: () -> Unit,
     alNoAsistio: () -> Unit,
+    alNoPuedo: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -251,6 +311,8 @@ private fun FilaLineaDeTiempo(
                         BotonEnlace("No asistió", alNoAsistio, habilitado = !procesando)
                     }
                 }
+                // Si el fisioterapeuta no puede atender: la mueve o se la pasa a otro (se le avisa al paciente).
+                if (cita.abierta) BotonEnlace("No puedo atender", alNoPuedo, habilitado = !procesando)
             }
         }
     }

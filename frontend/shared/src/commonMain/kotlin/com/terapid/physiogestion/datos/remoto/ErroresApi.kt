@@ -26,7 +26,7 @@ class SinPermiso : ErrorApi("Tu perfil no tiene acceso a esta información.")
 class NoEncontrado(mensaje: String) : ErrorApi(mensaje)
 
 /** 400 y 422: lo que se envió no cumple las validaciones. */
-class DatosInvalidos(mensaje: String) : ErrorApi(mensaje)
+class DatosInvalidos(mensaje: String, val codigo: String? = null) : ErrorApi(mensaje)
 
 /** 409: choca con otro registro (por ejemplo, dos sesiones con la misma hora de inicio). */
 class Conflicto(mensaje: String) : ErrorApi(mensaje)
@@ -81,7 +81,7 @@ suspend fun <T> llamarApi(esLogin: Boolean = false, llamada: suspend () -> T): T
             codigo == 403 -> SinPermiso()
             codigo == 404 -> NoEncontrado(error?.mensaje ?: "No se encontró la información.")
             codigo == 400 || codigo == 422 ->
-                DatosInvalidos(error?.mensaje ?: "Los datos enviados no son válidos.")
+                DatosInvalidos(error?.mensaje ?: "Los datos enviados no son válidos.", error?.codigo)
             codigo == 409 -> Conflicto(error?.mensaje ?: "La operación choca con otro registro.")
             codigo == 429 -> error?.mensaje?.let(::DemasiadasSolicitudes) ?: DemasiadasSolicitudes()
             codigo in 500..599 -> ErrorDelServidor(e)
@@ -91,13 +91,20 @@ suspend fun <T> llamarApi(esLogin: Boolean = false, llamada: suspend () -> T): T
         throw RespuestaInesperada(e)
     } catch (e: Exception) {
         throw ServidorNoDisponible(e)
+    } catch (e: Throwable) {
+        // En la web (WebAssembly), cuando fetch() no llega al servidor («Failed to fetch»),
+        // Ktor lanza kotlin.Error, que no es Exception. Sin esto la app se cerraba con un
+        // error en lugar de decir que no hay conexión.
+        throw ServidorNoDisponible(e)
     }
 
 /** Lee el JSON de error del backend ({"mensaje", "codigo", "correo"}), si viene. */
 private suspend fun errorDelServidor(e: ResponseException): ErrorRespuesta? =
     try {
         e.response.body<ErrorRespuesta>()
-    } catch (_: Exception) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
         null
     }
 

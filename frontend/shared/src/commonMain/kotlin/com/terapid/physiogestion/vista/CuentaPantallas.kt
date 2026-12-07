@@ -69,9 +69,19 @@ fun RegistroPantalla(
 
     PantallaFormulario(
         titulo = "Crear mi cuenta",
-        subtitulo = "Usa el código de invitación que te dieron en la recepción de la clínica.",
+        subtitulo = "Usa el código de invitación que te dieron en la recepción de la clínica (o el paciente que te invitó como acompañante).",
         alRegresar = alRegresar,
     ) {
+        val lista = e.cuentaLista
+        if (lista != null) {
+            TarjetaPhysio {
+                Text("¡Tu cuenta está lista!", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(lista, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Entra con el usuario @${e.usuario} y la contraseña que acabas de crear.", style = MaterialTheme.typography.bodySmall)
+                BotonPrincipal("Iniciar sesión", false, alRegresar)
+            }
+            return@PantallaFormulario
+        }
         TarjetaPhysio {
             CampoTexto(
                 e.codigo, viewModel::cambiarCodigo, "Código de invitación",
@@ -81,7 +91,7 @@ fun RegistroPantalla(
             )
             CampoTexto(
                 e.correo, viewModel::cambiarCorreo, "Correo electrónico",
-                error = e.errores[CampoRegistro.CORREO], ayuda = "Ahí te llegará el código para confirmar tu cuenta.",
+                error = e.errores[CampoRegistro.CORREO], ayuda = "Para confirmar tu cuenta y recuperarla si olvidas tu contraseña.",
                 habilitado = !e.cargando, teclado = KeyboardType.Email,
             )
             CampoTexto(
@@ -221,6 +231,11 @@ fun RecuperarContrasenaPantalla(
                 )
                 MensajeError(e.error)
                 BotonPrincipal("Enviar código", e.cargando, viewModel::enviarCodigo)
+                Text(
+                    "¿No tienes acceso a tu correo? En la recepción de la clínica te pueden dar una contraseña temporal.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             PasoRecuperacion.CODIGO -> {

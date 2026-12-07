@@ -36,7 +36,32 @@ data class RutinaUiState(
     val puntosTotales: Int = 0,
     /** Método, ruta y código de la última petición (solo se muestra en desarrollo). */
     val detalleTecnico: String? = null,
+    // ---- Ejercicios del día (pidió la maestra: bloquear lo hecho y avisar lo que falta) ----
+    /** Ejercicios que ya quedaron guardados hoy: se bloquean para no repetirlos sin querer. */
+    val hechosHoy: Set<Int> = emptySet(),
+    /** Ejercicios hechos hoy que el paciente decidió repetir (los desbloqueó él). */
+    val repetir: Set<Int> = emptySet(),
+    /** Ejercicio bloqueado que el paciente tocó: se le pregunta si quiere repetirlo. */
+    val confirmarRepetir: Int? = null,
+    /** true si al confirmar se abre la medición (si no, solo se marca). */
+    val repetirMidiendo: Boolean = false,
+    /** Ejercicios que empezó a medir y dejó a medias: id -> (repeticiones hechas, objetivo). */
+    val aMedias: Map<Int, Pair<Int, Int>> = emptyMap(),
+    /** Quiere empezar otro ejercicio con uno a medias: (el que dejó, el que quiere abrir). */
+    val confirmarCambio: Pair<Int, Int>? = null,
+    /** Ejercicio que la pantalla debe abrir para medir (se consume al navegar). */
+    val abrirMedicion: Int? = null,
 ) {
     val totalEjercicios: Int get() = rutina?.ejercicios?.size ?: 0
     val avance: Float get() = if (totalEjercicios == 0) 0f else completados.size / totalEjercicios.toFloat()
+
+    fun bloqueado(id: Int): Boolean = id in hechosHoy && id !in repetir
+
+    /** Ejercicios que faltan hoy (ni guardados ni marcados en esta sesión). */
+    val pendientesHoy get() = rutina?.ejercicios.orEmpty().filter { it.id !in hechosHoy && it.id !in completados }
+
+    /** Ya hizo toda su rutina hoy. */
+    val rutinaCompletaHoy: Boolean get() = totalEjercicios > 0 && rutina!!.ejercicios.all { it.id in hechosHoy }
+
+    fun nombre(id: Int): String = rutina?.ejercicios?.firstOrNull { it.id == id }?.nombre ?: "ese ejercicio"
 }

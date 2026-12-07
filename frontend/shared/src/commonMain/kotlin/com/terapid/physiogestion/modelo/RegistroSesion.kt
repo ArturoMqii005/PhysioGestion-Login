@@ -35,4 +35,6 @@ data class RegistroSesion(
     val servidorId: Int? = null,
     /** Repeticiones y ángulo de cada ejercicio (lo medido con sensores va marcado como verificado). */
     val detalle: List<EjercicioRealizado> = emptyList(),
+    /** Paciente dueño de la sesión: en un mismo teléfono pueden entrar varias cuentas. */
+    val pacienteId: Int = 0,
 )

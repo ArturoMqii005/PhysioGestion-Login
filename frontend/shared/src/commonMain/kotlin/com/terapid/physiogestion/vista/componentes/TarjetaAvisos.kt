@@ -1,5 +1,12 @@
 package com.terapid.physiogestion.vista.componentes
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,14 +43,16 @@ val ResumenAvisosViewModel?.resumenOVacio: StateFlow<ResumenAvisos> get() = this
 val ResumenAvisosViewModel?.notificacionesOVacio: StateFlow<EstadoNotificaciones> get() = this?.notificaciones ?: SIN_NOTIFICACIONES
 
 /**
- * Revisa los avisos cada 30 s mientras la pantalla está visible. Al pasar a
- * segundo plano se detiene: desde ahí revisa WorkManager (Android).
+ * Revisa los avisos cada 15 s mientras la pantalla está visible. En el teléfono, al pasar
+ * a segundo plano se detiene (desde ahí avisan Firebase y WorkManager). En la web sigue
+ * revisando aunque la pestaña quede atrás, para que el dolor alto llegue al instante.
  */
 @Composable
 fun VigilarAvisos(viewModel: ResumenAvisosViewModel) {
     val ciclo = LocalLifecycleOwner.current
+    val estado = if (com.terapid.physiogestion.dependencias.Dependencias.notificador.revisaEnSegundoPlano) Lifecycle.State.CREATED else Lifecycle.State.RESUMED
     LaunchedEffect(ciclo, viewModel) {
-        ciclo.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        ciclo.repeatOnLifecycle(estado) {
             while (true) {
                 viewModel.refrescar()
                 delay(REVISION_EN_PANTALLA_MS)
@@ -63,6 +72,21 @@ fun TarjetaAvisosSinLeer(resumen: ResumenAvisos, alAbrir: () -> Unit) {
     val color = if (ultimo.urgente) ColoresPhysio.Alerta else ColoresPhysio.Lila
     TarjetaPhysio(borde = color, fondo = if (ultimo.urgente) ColoresPhysio.FondoAlerta else MaterialTheme.colorScheme.surface) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (ultimo.muyUrgente) {
+                // Dolor de 9 o 10: la etiqueta late para que no pase desapercibida.
+                val latido = androidx.compose.animation.core.rememberInfiniteTransition(label = "urgente")
+                val alfa by latido.animateFloat(
+                    initialValue = 0.45f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween<Float>(600), RepeatMode.Reverse),
+                    label = "alfa",
+                )
+                Text(
+                    "MUY URGENTE",
+                    Modifier.background(ColoresPhysio.AlertaRelleno.copy(alpha = alfa), androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+                    color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium,
+                )
+            }
             Etiqueta(ultimo.tipo.etiqueta, ultimo.tipo.color)
             if (resumen.sinLeer > 1) Etiqueta("${resumen.sinLeer} sin leer", ColoresPhysio.TextoSecundario)
         }

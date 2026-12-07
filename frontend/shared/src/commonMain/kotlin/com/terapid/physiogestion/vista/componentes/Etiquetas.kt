@@ -15,6 +15,7 @@ val Rol.etiqueta: String
         Rol.FISIOTERAPEUTA -> "Fisioterapeuta"
         Rol.RECEPCIONISTA -> "Recepción"
         Rol.PACIENTE -> "Paciente"
+        Rol.ACOMPANANTE -> "Acompañante"
     }
 
 val Rol.color: Color
@@ -23,6 +24,7 @@ val Rol.color: Color
         Rol.FISIOTERAPEUTA -> ColoresPhysio.Lila
         Rol.RECEPCIONISTA -> ColoresPhysio.Pendiente
         Rol.PACIENTE -> ColoresPhysio.AzulClaro
+        Rol.ACOMPANANTE -> ColoresPhysio.Durazno
     }
 
 /** Estado de la cita con texto y color: nunca depende solo del color (RC-25). */
@@ -86,6 +88,17 @@ val TipoAviso.etiqueta: String
         TipoAviso.CITA_CANCELADA -> "Cita cancelada"
         TipoAviso.RUTINA_ACTUALIZADA -> "Rutina"
         TipoAviso.PACIENTE_ASIGNADO -> "Paciente nuevo"
+        TipoAviso.SOLICITUD_REAGENDA -> "Pide cambio de cita"
+        TipoAviso.SOLICITUD_RESUELTA -> "Cambio de cita"
+        TipoAviso.SEGURIDAD -> "Seguridad"
+        TipoAviso.ANUNCIO -> "Anuncio"
+        TipoAviso.PACIENTES_INACTIVOS -> "Sin actividad"
+        TipoAviso.CANJE_SOLICITADO -> "Canje por autorizar"
+        TipoAviso.CANJE_RESUELTO -> "Canje"
+        TipoAviso.MENSAJE -> "Mensaje"
+        TipoAviso.ACOMPANANTE -> "Acompañante"
+        TipoAviso.PAGO -> "Pago"
+        TipoAviso.OTRO -> "Aviso"
     }
 
 val TipoAviso.color: Color
@@ -96,4 +109,15 @@ val TipoAviso.color: Color
         TipoAviso.CITA_CANCELADA -> ColoresPhysio.TextoSecundario
         TipoAviso.RUTINA_ACTUALIZADA -> ColoresPhysio.AzulClaro
         TipoAviso.PACIENTE_ASIGNADO -> ColoresPhysio.Lavanda
+        TipoAviso.SOLICITUD_REAGENDA -> ColoresPhysio.Pendiente
+        TipoAviso.SOLICITUD_RESUELTA -> ColoresPhysio.Lila
+        TipoAviso.SEGURIDAD -> ColoresPhysio.Alerta
+        TipoAviso.ANUNCIO -> ColoresPhysio.AzulClaro
+        TipoAviso.PACIENTES_INACTIVOS -> ColoresPhysio.Pendiente
+        TipoAviso.CANJE_SOLICITADO -> ColoresPhysio.Durazno
+        TipoAviso.CANJE_RESUELTO -> ColoresPhysio.Exito
+        TipoAviso.MENSAJE -> ColoresPhysio.Lila
+        TipoAviso.ACOMPANANTE -> ColoresPhysio.Durazno
+        TipoAviso.PAGO -> ColoresPhysio.Exito
+        TipoAviso.OTRO -> ColoresPhysio.TextoSecundario
     }

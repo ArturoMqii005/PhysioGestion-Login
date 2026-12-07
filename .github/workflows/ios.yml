@@ -1,0 +1,76 @@
+# COMPILACIÓN PARA iOS en una Mac de GitHub (no hace falta tener una Mac).
+#
+# Compila el módulo compartido (Kotlin/Native + Compose Multiplatform) y la app de Xcode
+# para el simulador de iPhone, sin firma. Si algo del código común deja de compilar en
+# iOS, este flujo falla y lo muestra en el PR. La app del simulador queda como artefacto
+# (PhysioGestion-iOS-simulador) para abrirla en una Mac con Xcode:
+#   xcrun simctl install booted PhysioGestion.app
+#
+# Para instalarla en un iPhone real hace falta firmarla con una cuenta de Apple Developer
+# (TEAM_ID en frontend/iosApp/Configuration/Config.xcconfig) desde Xcode en una Mac.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["frontend/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    name: Compilar para el simulador de iPhone
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # gradlew se subió desde Windows sin permiso de ejecución.
+      - name: Permiso de ejecución para gradlew
+        run: chmod +x gradlew
+
+      - name: Versión de Xcode
+        run: xcodebuild -version
+
+      # Primero el framework de Kotlin: si falla, el error de compilación se ve aquí claro.
+      - name: Compilar el módulo compartido (iosSimulatorArm64)
+        run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --stacktrace
+
+      - name: Compilar la app de Xcode (sin firma)
+        run: |
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -target iosApp \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -arch arm64 \
+            SYMROOT="$PWD/build/ios" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Empaquetar la app del simulador
+        run: |
+          cd build/ios/Debug-iphonesimulator
+          ls -la
+          zip -r -y "$GITHUB_WORKSPACE/PhysioGestion-iOS-simulador.zip" *.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhysioGestion-iOS-simulador
+          path: PhysioGestion-iOS-simulador.zip
+          retention-days: 14

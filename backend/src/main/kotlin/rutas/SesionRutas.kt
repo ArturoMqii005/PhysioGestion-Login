@@ -135,7 +135,7 @@ private fun ApplicationCall.pacientesVisibles(usuario: UsuarioPublico, clinica: 
         if (pedido != null && pedido != propio) throw AccesoDenegado("Solo puedes consultar tus propias sesiones.")
         setOf(propio)
     } else {
-        val suyos = clinica.pacientesDe(usuario.id)
+        val suyos = if (usuario.rol == Rol.FISIOTERAPEUTA) clinica.pacientesAtendidos(usuario.id) else clinica.pacientesDe(usuario.id)
         if (pedido == null) suyos
         else if (pedido in suyos) setOf(pedido)
         else throw AccesoDenegado("Ese paciente no está en tu seguimiento.")

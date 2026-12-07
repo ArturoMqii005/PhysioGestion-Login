@@ -83,8 +83,15 @@ class RutinaViewModel(
         }
     }
 
-    /** Marca o desmarca un ejercicio como realizado (RFN-26). */
+    /**
+     * Marca o desmarca un ejercicio como realizado (RFN-26). Si ya lo hizo hoy, está
+     * bloqueado: primero se le pregunta si de verdad quiere repetirlo.
+     */
     fun alternarEjercicio(idEjercicio: Int) {
+        if (_estado.value.bloqueado(idEjercicio)) {
+            _estado.update { it.copy(confirmarRepetir = idEjercicio, repetirMidiendo = false) }
+            return
+        }
         if (inicioSesion == null) inicioSesion = ahoraEnMilisegundos()
         _estado.update {
             val nuevos = if (idEjercicio in it.completados) it.completados - idEjercicio else it.completados + idEjercicio
@@ -98,11 +105,58 @@ class RutinaViewModel(
      */
     fun medicionRegistrada(idEjercicio: Int, completado: Boolean) {
         if (inicioSesion == null) inicioSesion = ahoraEnMilisegundos()
+        _estado.update { it.copy(aMedias = it.aMedias - idEjercicio) }
         if (completado) {
             _estado.update { it.copy(completados = it.completados + idEjercicio, resultado = null, envio = null) }
         }
         actualizarMediciones()
     }
+
+    /**
+     * El paciente quiere medir un ejercicio. Se valida antes de abrirlo:
+     *  - si ya lo hizo hoy, se le pregunta si quiere repetirlo;
+     *  - si dejó otro a medias, se le pregunta si lo deja o lo termina primero.
+     * Si todo está bien, [RutinaUiState.abrirMedicion] dice cuál abrir.
+     */
+    fun pedirMedir(idEjercicio: Int) {
+        val e = _estado.value
+        when {
+            e.bloqueado(idEjercicio) -> _estado.update { it.copy(confirmarRepetir = idEjercicio, repetirMidiendo = true) }
+            e.aMedias.keys.any { it != idEjercicio } ->
+                _estado.update { it.copy(confirmarCambio = it.aMedias.keys.first { k -> k != idEjercicio } to idEjercicio) }
+            else -> _estado.update { it.copy(abrirMedicion = idEjercicio) }
+        }
+    }
+
+    /** La pantalla ya abrió la medición. */
+    fun medicionAbierta() = _estado.update { it.copy(abrirMedicion = null) }
+
+    /** Sí quiere repetir el ejercicio que ya hizo hoy (no suma puntos de más: el servidor los limita por día). */
+    fun confirmarRepetir() {
+        val id = _estado.value.confirmarRepetir ?: return
+        val midiendo = _estado.value.repetirMidiendo
+        _estado.update { it.copy(confirmarRepetir = null, repetir = it.repetir + id) }
+        if (midiendo) pedirMedir(id) else alternarEjercicio(id)
+    }
+
+    fun cancelarRepetir() = _estado.update { it.copy(confirmarRepetir = null) }
+
+    /** Salió de la medición sin terminar: se recuerda para avisarle y no perderlo. */
+    fun ejercicioAMedias(idEjercicio: Int, repeticiones: Int, objetivo: Int) {
+        if (repeticiones <= 0 || repeticiones >= objetivo) return
+        _estado.update { it.copy(aMedias = it.aMedias + (idEjercicio to (repeticiones to objetivo))) }
+    }
+
+    /** Ante el aviso de «tienes uno a medias»: [terminarPrimero] abre el que dejó; si no, lo deja y abre el nuevo. */
+    fun resolverCambio(terminarPrimero: Boolean) {
+        val (dejado, nuevo) = _estado.value.confirmarCambio ?: return
+        _estado.update {
+            if (terminarPrimero) it.copy(confirmarCambio = null, abrirMedicion = dejado)
+            else it.copy(confirmarCambio = null, aMedias = it.aMedias - dejado, abrirMedicion = nuevo)
+        }
+    }
+
+    fun cerrarCambio() = _estado.update { it.copy(confirmarCambio = null) }
 
     fun cambiarDolorAntes(nivel: Int) {
         if (servicio.esNivelDolorValido(nivel)) _estado.update { it.copy(dolorAntes = nivel, aviso = null) }
@@ -182,6 +236,7 @@ class RutinaViewModel(
                     )
                 )
                 inicioSesion = null
+                val hechos = actual.completados
                 val racha = preferencias?.registrarDiaActivo(pacienteId)
                 _estado.update {
                     it.copy(
@@ -194,6 +249,9 @@ class RutinaViewModel(
                         dificultad = null,
                         observacion = "",
                         racha = racha ?: it.racha,
+                        hechosHoy = it.hechosHoy + hechos,
+                        repetir = emptySet(),
+                        aMedias = emptyMap(),
                     )
                 }
                 actualizarResumen()
@@ -238,7 +296,8 @@ class RutinaViewModel(
             try {
                 val puntos = repositorio.puntosTotales()
                 val racha = preferencias?.racha(pacienteId) ?: 0
-                _estado.update { it.copy(puntosTotales = puntos, racha = racha) }
+                val hechos = repositorio.hechosDelDia(claveDelDia(ahoraEnMilisegundos()))
+                _estado.update { it.copy(puntosTotales = puntos, racha = racha, hechosHoy = hechos) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

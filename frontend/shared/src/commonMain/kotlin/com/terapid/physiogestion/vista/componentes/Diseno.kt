@@ -1,5 +1,9 @@
 package com.terapid.physiogestion.vista.componentes
 
+import kotlinx.coroutines.launch
+
+import androidx.compose.foundation.clickable
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -92,16 +96,22 @@ fun PortadaEscaleras(colorBase: Color, modifier: Modifier = Modifier, avance: Fl
     val punto by animateFloatAsState(avance.coerceIn(0f, 1f), Movimiento.resorteProgreso(), label = "avancePortada")
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
-            val sx = size.width / 390f
+            // En el teléfono el dibujo llena la caja. En una caja ancha (la web en una
+            // computadora) se dibuja con la misma escala en los dos ejes, pegado a la
+            // derecha, y los escalones de abajo se alargan hacia la izquierda: nunca se estira.
+            val ancha = size.width > size.height * 1.35f
             val sy = size.height / 380f
+            val sx = if (ancha) sy else size.width / 390f
+            val corrimiento = if (ancha) size.width - 390f * sx else 0f
+            fun px(x: Float) = if (ancha && x < 0f) -10f else corrimiento + x * sx
             fun escalera(puntos: List<Pair<Float, Float>>, color: Color) {
                 val p = Path()
-                puntos.forEachIndexed { i, (x, y) -> if (i == 0) p.moveTo(x * sx, y * sy) else p.lineTo(x * sx, y * sy) }
+                puntos.forEachIndexed { i, (x, y) -> if (i == 0) p.moveTo(px(x), y * sy) else p.lineTo(px(x), y * sy) }
                 p.close()
                 drawPath(p, color)
             }
             drawRect(mezcla(base, ColoresPhysio.Fondo, 0.86f))
-            drawCircle(mezcla(base, ColoresPhysio.Fondo, 0.7f), radius = 54f * sx, center = Offset(300f * sx, 96f * sy))
+            drawCircle(mezcla(base, ColoresPhysio.Fondo, 0.7f), radius = 54f * sx, center = Offset(px(300f), 96f * sy))
             escalera(
                 listOf(-10f to 380f, -10f to 300f, 60f to 300f, 60f to 258f, 130f to 258f, 130f to 216f, 200f to 216f, 200f to 174f,
                     270f to 174f, 270f to 132f, 340f to 132f, 340f to 90f, 400f to 90f, 400f to 380f),
@@ -118,9 +128,9 @@ fun PortadaEscaleras(colorBase: Color, modifier: Modifier = Modifier, avance: Fl
                 base,
             )
             // Bandera de la meta en lo más alto.
-            drawLine(Color.White, Offset(366f * sx, 90f * sy), Offset(366f * sx, 56f * sy), strokeWidth = 2.5f * sx, cap = StrokeCap.Round)
+            drawLine(Color.White, Offset(px(366f), 90f * sy), Offset(px(366f), 56f * sy), strokeWidth = 2.5f * sx, cap = StrokeCap.Round)
             val bandera = Path().apply {
-                moveTo(366f * sx, 56f * sy); lineTo(388f * sx, 63f * sy); lineTo(366f * sx, 70f * sy); close()
+                moveTo(px(366f), 56f * sy); lineTo(px(388f), 63f * sy); lineTo(px(366f), 70f * sy); close()
             }
             drawPath(bandera, Color.White)
             // El paciente sube por la escalera del fondo hacia la bandera. Va por la parte alta
@@ -132,9 +142,9 @@ fun PortadaEscaleras(colorBase: Color, modifier: Modifier = Modifier, avance: Fl
             val f = pos - i
             val x = escalones[i].first + (escalones[i + 1].first - escalones[i].first) * f
             val y = escalones[i].second + (escalones[i + 1].second - escalones[i].second) * f - 16f
-            drawCircle(Color.White.copy(alpha = 0.16f), radius = 20f * sx, center = Offset(x * sx, y * sy))
-            drawCircle(Color.White, radius = 11f * sx, center = Offset(x * sx, y * sy))
-            drawCircle(base, radius = 5f * sx, center = Offset(x * sx, y * sy))
+            drawCircle(Color.White.copy(alpha = 0.16f), radius = 20f * sx, center = Offset(px(x), y * sy))
+            drawCircle(Color.White, radius = 11f * sx, center = Offset(px(x), y * sy))
+            drawCircle(base, radius = 5f * sx, center = Offset(px(x), y * sy))
         }
         Box(
             Modifier.fillMaxSize().background(
@@ -227,11 +237,20 @@ fun Insignia(n: Int, modifier: Modifier = Modifier) {
 /** Puntos del carrusel: el actual se alarga y se mueve junto con el dedo. */
 @Composable
 fun PuntosCarrusel(estado: PagerState, modifier: Modifier = Modifier) {
-    Row(modifier.semantics { contentDescription = "Página ${estado.currentPage + 1} de ${estado.pageCount}" }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Cada punto se puede tocar (o hacer clic con el mouse) para ir a esa página.
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
+    Row(modifier.semantics { contentDescription = "Página ${estado.currentPage + 1} de ${estado.pageCount}" }, horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(estado.pageCount) { i ->
             val distancia = abs((estado.currentPage + estado.currentPageOffsetFraction) - i).coerceAtMost(1f)
             val ancho = 7.dp + 19.dp * (1f - distancia)
-            Box(Modifier.size(width = ancho, height = 7.dp).clip(RoundedCornerShape(50)).background(mezcla(Color.White, ColoresPhysio.BordeFuerte, distancia)))
+            Box(
+                Modifier.heightIn(min = 28.dp).clip(RoundedCornerShape(50))
+                    .clickable { alcance.launch { estado.animateScrollToPage(i) } }
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(width = ancho, height = 7.dp).clip(RoundedCornerShape(50)).background(mezcla(Color.White, ColoresPhysio.BordeFuerte, distancia)))
+            }
         }
     }
 }

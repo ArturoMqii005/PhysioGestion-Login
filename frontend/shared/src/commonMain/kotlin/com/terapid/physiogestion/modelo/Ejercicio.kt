@@ -21,6 +21,13 @@ data class Ejercicio(
     val medibleConSensores: Boolean = false,
     /** true si admite verificación visual con la cámara (RFN-27). */
     val admiteVerificacionPorCamara: Boolean = false,
+    /** Video tutorial en el servidor («/videos/...mp4»); null si el ejercicio no tiene. */
+    val video: String? = null,
+    /** Imagen que se ve antes de reproducir el video. */
+    val portadaVideo: String? = null,
+    /** Autor del video y permiso de uso; se muestra junto al video. */
+    val creditoVideo: String? = null,
+    val duracionVideoSegundos: Int? = null,
 ) {
     /** Total de repeticiones de todas las series. */
     val repeticionesTotales: Int get() = series * repeticiones

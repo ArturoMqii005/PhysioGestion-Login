@@ -36,6 +36,10 @@ import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.layout.widthIn
 
 /** VISTA del historial de sesiones (RFN-31): GET /sesiones; sin conexión, la copia del teléfono. */
 @Composable
@@ -49,18 +53,18 @@ fun HistorialPantalla(
     LaunchedEffect(Unit) { viewModel.cargar() }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item {
+            completo {
                 val subtitulo = if (estado.origen == OrigenDatos.SERVIDOR) "${estado.total} sesiones registradas en la clínica" else null
                 EncabezadoSecundario("Mi historial", alRegresar, subtitulo)
             }
 
             if (estado.pendientes > 0) {
-                item {
+                completo {
                     TarjetaPhysio(borde = ColoresPhysio.Pendiente) {
                         Etiqueta(
                             if (estado.pendientes == 1) "1 sesión pendiente de envío" else "${estado.pendientes} sesiones pendientes de envío",
@@ -81,12 +85,12 @@ fun HistorialPantalla(
                     }
                 }
             }
-            estado.aviso?.let { item { Text(it, color = ColoresPhysio.Lila, style = MaterialTheme.typography.bodyMedium) } }
+            estado.aviso?.let { completo { Text(it, color = ColoresPhysio.Lila, style = MaterialTheme.typography.bodyMedium) } }
 
             when {
-                estado.cargando -> item { Cargando("Cargando tu historial…") }
+                estado.cargando -> completo { Cargando("Cargando tu historial…") }
                 estado.origen == OrigenDatos.ALMACENAMIENTO_LOCAL -> {
-                    item {
+                    completo {
                         TarjetaPhysio(borde = ColoresPhysio.Pendiente) {
                             Etiqueta("Sin conexión", ColoresPhysio.Pendiente)
                             Text(estado.error ?: "", style = MaterialTheme.typography.bodySmall)
@@ -99,13 +103,13 @@ fun HistorialPantalla(
                         }
                     }
                     if (estado.locales.isEmpty()) {
-                        item { Text("Aún no hay sesiones guardadas en este teléfono.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        completo { Text("Aún no hay sesiones guardadas en este teléfono.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     items(estado.locales, key = { "local-${it.id}" }) { FilaHistorial(it) }
                 }
                 else -> {
                     if (estado.sesiones.isEmpty()) {
-                        item {
+                        completo {
                             Text(
                                 "Aún no registras sesiones. Cuando guardes la primera aparecerá aquí.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -114,11 +118,11 @@ fun HistorialPantalla(
                     }
                     items(estado.sesiones, key = { it.id }) { sesion -> FilaSesion(sesion) { alAbrirSesion(sesion.id) } }
                     if (estado.hayMas) {
-                        item {
+                        completo {
                             OutlinedButton(
                                 onClick = viewModel::cargarMas,
                                 enabled = !estado.cargandoMas,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 48.dp),
                             ) {
                                 Text(if (estado.cargandoMas) "Cargando…" else "Ver sesiones anteriores")
                             }
@@ -126,7 +130,7 @@ fun HistorialPantalla(
                     }
                 }
             }
-            item { DetalleTecnico(estado.detalleTecnico) }
+            completo { DetalleTecnico(estado.detalleTecnico) }
         }
     }
 }

@@ -1,5 +1,13 @@
 package com.terapid.physiogestion.vista
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import com.terapid.physiogestion.vista.componentes.CarruselHorizontal
+import com.terapid.physiogestion.vista.componentes.AvanceLeccion
+import com.terapid.physiogestion.vista.componentes.ExpresionXochi
+import com.terapid.physiogestion.vista.componentes.XochiDice
+import com.terapid.physiogestion.vista.componentes.mensajeRutina
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -69,6 +77,16 @@ import com.terapid.physiogestion.vista.componentes.TituloSeccion
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
 import com.terapid.physiogestion.vista.tema.Movimiento
 import kotlinx.coroutines.launch
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import com.terapid.physiogestion.vista.componentes.LocalPantallaAmplia
+import com.terapid.physiogestion.vista.componentes.anchoCentrado
+import com.terapid.physiogestion.modelo.Ejercicio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Dp
 
 /**
  * VISTA «Mi rutina» del PACIENTE (v1.5), presentada como la página de una serie:
@@ -84,11 +102,85 @@ fun RutinaPantalla(
     alVerHistorial: () -> Unit,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // La medición se abre solo cuando el ViewModel validó (no está bloqueado ni hay otro a medias).
+    LaunchedEffect(estado.abrirMedicion) {
+        estado.abrirMedicion?.let { id ->
+            viewModel.medicionAbierta()
+            alMedirEjercicio(id)
+        }
+    }
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
         when {
             estado.cargando && estado.rutina == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Cargando("Descargando tu rutina…") }
             estado.rutina == null -> PantallaError(estado.mensajeError, viewModel::cargarRutina, alRegresar)
-            else -> ContenidoRutina(usuario, estado, viewModel, alRegresar, alMedirEjercicio, alVerHistorial)
+            else -> ContenidoRutina(usuario, estado, viewModel, alRegresar, viewModel::pedirMedir, alVerHistorial)
+        }
+    }
+
+    estado.confirmarRepetir?.let { id ->
+        DialogoSeccion(alCerrar = viewModel::cancelarRepetir) {
+            Text("Ya hiciste «${estado.nombre(id)}» hoy", style = MaterialTheme.typography.headlineSmall, color = ColoresPhysio.Texto)
+            Text(
+                "Lo bloqueamos para que no lo repitas sin querer. Si tu fisioterapeuta te pidió hacerlo otra vez o quieres practicarlo, puedes repetirlo; no suma puntos de más.",
+                color = ColoresPhysio.TextoSecundario,
+            )
+            BotonPildora("Sí, quiero repetirlo", viewModel::confirmarRepetir, Modifier.fillMaxWidth(), icono = null, violeta = true)
+            TextButton(onClick = viewModel::cancelarRepetir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("No, gracias") }
+        }
+    }
+    estado.confirmarCambio?.let { (dejado, nuevo) ->
+        val (hechas, objetivo) = estado.aMedias[dejado] ?: (0 to 0)
+        DialogoSeccion(alCerrar = viewModel::cerrarCambio) {
+            Text("Tienes «${estado.nombre(dejado)}» a medias", style = MaterialTheme.typography.headlineSmall, color = ColoresPhysio.Texto)
+            Text(
+                "Llevas $hechas de $objetivo repeticiones. Si empiezas «${estado.nombre(nuevo)}», lo que llevas no cuenta. Te recomendamos terminarlo primero.",
+                color = ColoresPhysio.TextoSecundario,
+            )
+            BotonPildora("Terminar «${estado.nombre(dejado)}»", { viewModel.resolverCambio(terminarPrimero = true) }, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true)
+            BotonPildora("Dejarlo y empezar el otro", { viewModel.resolverCambio(terminarPrimero = false) }, Modifier.fillMaxWidth(), icono = null)
+            TextButton(onClick = viewModel::cerrarCambio, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancelar") }
+        }
+    }
+}
+
+/**
+ * Aviso del día, en vivo: qué ejercicio dejó a medias, cuáles faltan o que ya terminó
+ * (y por eso quedaron bloqueados).
+ */
+@Composable
+private fun AvisoDelDia(estado: RutinaUiState, alMedir: (Int) -> Unit, alSiguiente: () -> Unit) {
+    val rutina = estado.rutina ?: return
+    val medias = estado.aMedias.entries.firstOrNull()
+    val faltan = estado.pendientesHoy
+    val (titulo, texto, color) = when {
+        medias != null -> Triple(
+            "Dejaste un ejercicio a medias",
+            "«${estado.nombre(medias.key)}»: llevas ${medias.value.first} de ${medias.value.second} repeticiones. Termínalo para que cuente.",
+            ColoresPhysio.Pendiente,
+        )
+        estado.rutinaCompletaHoy -> Triple(
+            "¡Ya hiciste toda tu rutina de hoy!",
+            "Tus ejercicios quedaron bloqueados para que no los repitas sin querer. Si quieres repetir alguno, tócalo.",
+            ColoresPhysio.Exito,
+        )
+        faltan.isEmpty() -> Triple("¡Terminaste los ejercicios!", "Ahora dinos cómo te sentiste y guarda tu sesión.", ColoresPhysio.Exito)
+        faltan.size == rutina.ejercicios.size -> Triple(
+            "Hoy te faltan tus ${faltan.size} ejercicios",
+            "Empieza con «${faltan.first().nombre}». Te toma unos minutos.",
+            ColoresPhysio.Lila,
+        )
+        else -> Triple(
+            "Te ${if (faltan.size == 1) "falta 1 ejercicio" else "faltan ${faltan.size} ejercicios"}",
+            faltan.joinToString(", ") { "«${it.nombre}»" } + ". ¡Ya casi!",
+            ColoresPhysio.Pendiente,
+        )
+    }
+    TarjetaSuave(fondo = color.copy(alpha = 0.10f), borde = color.copy(alpha = 0.5f)) {
+        Text(titulo, color = color, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(texto, color = ColoresPhysio.Texto, fontSize = 15.sp)
+        when {
+            medias != null -> BotonPildora("Terminarlo", { alMedir(medias.key) }, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true, compacta = true)
+            !estado.rutinaCompletaHoy && faltan.isNotEmpty() -> BotonPildora("Hacer «${faltan.first().nombre}»", alSiguiente, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true, compacta = true)
         }
     }
 }
@@ -118,14 +210,15 @@ private fun ContenidoRutina(
     alVerHistorial: () -> Unit,
 ) {
     val rutina = estado.rutina ?: return
-    val lista = rememberLazyListState()
+    val lista = rememberLazyStaggeredGridState()
+    val amplia = LocalPantallaAmplia.current
     val alcance = rememberCoroutineScope()
-    val siguiente = rutina.ejercicios.withIndex().firstOrNull { it.value.id !in estado.completados }
-    val indiceFormulario = 4 + rutina.ejercicios.size
+    val siguiente = rutina.ejercicios.withIndex().firstOrNull { it.value.id !in estado.completados && it.value.id !in estado.hechosHoy }
+    val indiceFormulario = 5 + rutina.ejercicios.size
 
-    LazyColumn(state = lista, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    ListaAdaptable(estado = lista, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), espacio = 0.dp) {
         // ---------------- Portada ----------------
-        item(key = "portada") {
+        completo(key = "portada") {
             Box(Modifier.fillMaxWidth()) {
                 PortadaEscaleras(
                     ColoresPhysio.Violeta,
@@ -138,7 +231,7 @@ private fun ContenidoRutina(
                     BotonRedondo(Iconos.Reloj, "Ver mi historial", alVerHistorial, tamano = 48.dp, fondo = ColoresPhysio.Fondo.copy(alpha = 0.55f))
                 }
                 Column(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 218.dp),
+                    Modifier.padding(start = 20.dp, end = 20.dp, top = 218.dp).anchoCentrado(720.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -150,8 +243,21 @@ private fun ContenidoRutina(
                         textAlign = TextAlign.Center,
                     )
                     Text("Asignada por ${rutina.fisioterapeuta} · desde ${rutina.vigenteDesde}", color = ColoresPhysio.TextoSecundario, fontSize = 15.sp, textAlign = TextAlign.Center)
+                    XochiDice(
+                        mensajeRutina(
+                            usuario.nombre.substringBefore(' '), estado.completados.size, estado.totalEjercicios,
+                            estado.racha, sesionGuardada = estado.resultado != null,
+                        ),
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        expresion = when {
+                            estado.resultado != null -> ExpresionXochi.CELEBRANDO
+                            estado.completados.isNotEmpty() -> ExpresionXochi.ANIMANDO
+                            else -> ExpresionXochi.FELIZ
+                        },
+                        tamano = 84.dp,
+                    )
+                    AvanceLeccion(estado.completados.size, estado.totalEjercicios, series = 1, porSerie = 0, etiqueta = "Ejercicios de hoy")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Chip("${estado.completados.size} de ${estado.totalEjercicios} hechos")
                         Chip("Límite de dolor ${rutina.umbralDolor}/10")
                         Chip("Racha ${estado.racha} d · ${estado.puntosTotales} pts")
                     }
@@ -159,13 +265,14 @@ private fun ContenidoRutina(
                         val e = siguiente?.value
                         BotonPildora(
                             when {
+                                e == null && estado.rutinaCompletaHoy && estado.completados.isEmpty() -> "Rutina de hoy completa ✓"
                                 e == null -> "Registrar cómo me sentí"
                                 estado.completados.isEmpty() -> "Empezar · ejercicio ${siguiente.index + 1}"
                                 else -> "Continuar · ejercicio ${siguiente.index + 1}"
                             },
                             {
                                 if (e != null && e.medibleConSensores) alMedirEjercicio(e.id)
-                                else alcance.launch { lista.animateScrollToItem(if (e == null) indiceFormulario else 4 + (siguiente?.index ?: 0)) }
+                                else alcance.launch { lista.animateScrollToItem(if (e == null) indiceFormulario else 5 + (siguiente?.index ?: 0)) }
                             },
                             Modifier.weight(1f),
                             icono = if (e == null) Iconos.Check else Iconos.Reproducir,
@@ -176,13 +283,27 @@ private fun ContenidoRutina(
             }
         }
 
+        // ---------------- Lo que falta hoy (en vivo) ----------------
+        completo(key = "aviso-dia") {
+            Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp).anchoCentrado(760.dp)) {
+                AvisoDelDia(estado, alMedirEjercicio) {
+                    val e = siguiente?.value ?: return@AvisoDelDia
+                    if (e.medibleConSensores) alMedirEjercicio(e.id)
+                    else alcance.launch { lista.animateScrollToItem(5 + (siguiente.index)) }
+                }
+            }
+        }
+
         // ---------------- Ejercicios como episodios ----------------
-        item(key = "episodios") {
+        completo(key = "episodios") {
             Column(Modifier.padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TituloSeccion("Ejercicios de hoy", Modifier.padding(horizontal = 20.dp))
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemsIndexed(rutina.ejercicios, key = { _, e -> e.id }) { i, e ->
+                Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TituloSeccion("Ejercicios de hoy", Modifier.weight(1f))
+                    com.terapid.physiogestion.vista.componentes.BotonAyuda(com.terapid.physiogestion.vista.componentes.Ayudas.RUTINA)
+                }
+                val episodio: @Composable (Int, Ejercicio, Dp) -> Unit = { i, e, ancho ->
                         TarjetaEpisodio(
+                            ancho = ancho,
                             numero = i + 1,
                             zona = e.zonaCorporal,
                             titulo = "${i + 1}. ${e.nombre}",
@@ -190,18 +311,31 @@ private fun ContenidoRutina(
                             metodo = metodo(e),
                             alPulsar = {
                                 if (e.medibleConSensores) alMedirEjercicio(e.id)
-                                else alcance.launch { lista.animateScrollToItem(4 + i) }
+                                else alcance.launch { lista.animateScrollToItem(5 + i) }
                             },
-                            completado = e.id in estado.completados,
+                            completado = e.id in estado.completados || estado.bloqueado(e.id),
                             avance = if (siguiente?.value?.id == e.id && estado.mediciones[e.id] != null) 0.5f else null,
                         )
+                }
+                if (amplia) {
+                    // Columnas iguales que llenan el ancho (236 dp como mínimo).
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                        val columnas = ((maxWidth + 12.dp) / (236.dp + 12.dp)).toInt().coerceIn(1, maxOf(1, rutina.ejercicios.size))
+                        val ancho = ((maxWidth - 12.dp * (columnas - 1)) / columnas).value.toInt().dp
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            rutina.ejercicios.forEachIndexed { i, e -> episodio(i, e, ancho) }
+                        }
+                    }
+                } else {
+                    CarruselHorizontal(contentPadding = PaddingValues(horizontal = 20.dp)) {
+                        itemsIndexed(rutina.ejercicios, key = { _, e -> e.id }) { i, e -> episodio(i, e, 236.dp) }
                     }
                 }
             }
         }
 
         // ---------------- Avance ----------------
-        item(key = "avance") {
+        completo(key = "avance") {
             val avance by animateFloatAsState(estado.avance, Movimiento.resorteProgreso(), label = "avanceRutina")
             Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -214,24 +348,25 @@ private fun ContenidoRutina(
             }
         }
 
-        item(key = "separador") { Box(Modifier.height(0.dp)) }
+        completo(key = "separador") { Box(Modifier.height(0.dp)) }
 
         itemsIndexed(rutina.ejercicios, key = { _, e -> "detalle-${e.id}" }) { i, ejercicio ->
             Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).animateItem()) {
                 TarjetaEjercicio(
                     numero = i + 1,
                     ejercicio = ejercicio,
-                    realizado = ejercicio.id in estado.completados,
+                    realizado = ejercicio.id in estado.completados || estado.bloqueado(ejercicio.id),
                     alCambiar = { viewModel.alternarEjercicio(ejercicio.id) },
                     medicion = estado.mediciones[ejercicio.id],
                     alMedir = { alMedirEjercicio(ejercicio.id) },
+                    hechoHoy = estado.bloqueado(ejercicio.id),
                 )
             }
         }
 
         // ---------------- Cómo se sintió y guardar ----------------
-        item(key = "formulario") {
-            Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        completo(key = "formulario") {
+            Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).anchoCentrado(760.dp)) {
                 TarjetaSuave {
                     Text("¿Cómo te sientes?", style = MaterialTheme.typography.titleLarge, color = ColoresPhysio.Texto)
                     SelectorDolor("Dolor antes de la sesión", estado.dolorAntes, viewModel::cambiarDolorAntes)
@@ -249,8 +384,8 @@ private fun ContenidoRutina(
             }
         }
 
-        item(key = "guardar") {
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        completo(key = "guardar") {
+            Column(Modifier.padding(horizontal = 20.dp).anchoCentrado(760.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(estado.aviso != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Text(estado.aviso.orEmpty(), color = ColoresPhysio.Pendiente, style = MaterialTheme.typography.bodyMedium)
                 }

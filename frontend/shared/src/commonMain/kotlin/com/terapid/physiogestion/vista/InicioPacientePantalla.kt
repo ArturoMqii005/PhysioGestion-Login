@@ -1,5 +1,10 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.NavegacionPaginas
+import com.terapid.physiogestion.vista.componentes.CarruselHorizontal
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.terapid.physiogestion.dependencias.Dependencias
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -90,6 +95,12 @@ import com.terapid.physiogestion.vista.tema.Movimiento
 import com.terapid.physiogestion.vista.tema.presionable
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import com.terapid.physiogestion.vista.componentes.LocalPantallaAmplia
+import com.terapid.physiogestion.vista.componentes.anchoCentrado
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Dp
 
 /** Una página de la portada del inicio. */
 private enum class PaginaPortada { RUTINA, CITA, ESCALERAS }
@@ -112,6 +123,11 @@ fun InicioPacientePantalla(
     avisos: ResumenAvisosViewModel? = null,
     alAbrirAvisos: () -> Unit = {},
     alMedirEjercicio: (Int) -> Unit = { alAbrirRutina() },
+    alAbrirMensajes: (() -> Unit)? = null,
+    alRegistrarDolor: (() -> Unit)? = null,
+    /** Puntos y racha calculados en el servidor (incluyen lo hecho en otros dispositivos). */
+    saldo: com.terapid.physiogestion.modelo.SaldoPuntos? = null,
+    alAbrirPremios: (() -> Unit)? = null,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val resumenAvisos by avisos.resumenOVacio.collectAsStateWithLifecycle()
@@ -128,75 +144,117 @@ fun InicioPacientePantalla(
         add(PaginaPortada.ESCALERAS)
     }
 
+    val amplia = LocalPantallaAmplia.current
+
+    // Cada bloque del inicio. En el teléfono van uno debajo de otro; en una pantalla
+    // ancha se reparten en dos columnas debajo de la portada (nada se estira).
+    val bloqueAvisos: @Composable () -> Unit = {
+        Column(Modifier.padding(horizontal = 20.dp).animateContentSize(Movimiento.resorte()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (avisos != null) {
+                TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos)
+                TarjetaActivarNotificaciones(
+                    notificaciones,
+                    "Te recordamos tus citas un día y una hora antes, y te avisamos cuando tu fisioterapeuta cambie tu rutina.",
+                    avisos::activarNotificaciones,
+                )
+            }
+            AnimatedVisibility(estado.aviso != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                TarjetaSuave(borde = ColoresPhysio.Exito) {
+                    Text(estado.aviso.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                    BotonEnlace("Entendido", viewModel::cerrarAviso)
+                }
+            }
+        }
+    }
+    val bloqueNumeros: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val racha = maxOf(saldo?.racha ?: 0, estado.racha)
+            Numero("$racha", if (racha == 1) "día seguido" else "días seguidos", ColoresPhysio.Lila, Modifier.weight(1f))
+            Numero(
+                "${saldo?.disponibles ?: estado.puntos}",
+                if (saldo != null) "puntos · nivel ${saldo.nombreNivel}" else "puntos",
+                ColoresPhysio.Lavanda, Modifier.weight(1f), alAbrirPremios,
+            )
+        }
+    }
+    val bloquePasos: @Composable () -> Unit = { Box(Modifier.padding(horizontal = 20.dp)) { TarjetaPasos(estado.pasos, viewModel) } }
+    val bloquePendientes: @Composable () -> Unit = {
+        Box(Modifier.padding(horizontal = 20.dp)) {
+            TarjetaSuave(fondo = ColoresPhysio.FondoPendiente, borde = ColoresPhysio.FondoPendiente) {
+                Text(
+                    if (estado.pendientesEnvio == 1) "1 sesión espera conexión" else "${estado.pendientesEnvio} sesiones esperan conexión",
+                    color = ColoresPhysio.Pendiente,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Están guardadas en tu teléfono. Se enviarán a tu fisioterapeuta en cuanto haya conexión.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ColoresPhysio.Texto,
+                )
+                BotonPildora("Enviar ahora", viewModel::sincronizar, icono = null)
+            }
+        }
+    }
+    val bloqueAccesos: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Acceso("Prueba de escaleras", "Barómetro y pasos", Iconos.Escalera, ColoresPhysio.Exito, alAbrirEscaleras, Modifier.weight(1f))
+                Acceso("Mi historial", "Sesiones anteriores", Iconos.Reloj, ColoresPhysio.AzulClaro, alAbrirHistorial, Modifier.weight(1f))
+            }
+            if (alAbrirMensajes != null && alRegistrarDolor != null) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Acceso("Mensajes", "Habla con tu fisio", Iconos.Mensaje, ColoresPhysio.Lila, alAbrirMensajes, Modifier.weight(1f))
+                    Acceso("¿Te duele?", "Anota tu dolor", Iconos.Rayo, ColoresPhysio.Durazno, alRegistrarDolor, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+    val mostrarCitas = misCitas != null && citas != null && !citas.cargando
+
     Surface(Modifier.fillMaxSize(), color = ColoresPhysio.Fondo) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = ALTO_BARRA_PESTANAS + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            contentPadding = PaddingValues(bottom = (if (amplia) 32.dp else ALTO_BARRA_PESTANAS) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item(key = "portada") {
-                Portada(usuario, estado, paginas, proximaCita, citas?.hoy.orEmpty(), resumenAvisos.sinLeer, alAbrirAvisos, alAbrirPerfil, alAbrirRutina, alAbrirHistorial, alAbrirEscaleras)
+                Portada(usuario, estado, paginas, proximaCita, citas?.hoy.orEmpty(), resumenAvisos.sinLeer, alAbrirAvisos, alAbrirPerfil, alAbrirRutina, alAbrirHistorial, alAbrirEscaleras, amplia)
+            }
+            item(key = "ayuda") {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
+                    com.terapid.physiogestion.vista.componentes.BotonAyuda(com.terapid.physiogestion.vista.componentes.Ayudas.INICIO_PACIENTE)
+                }
             }
 
-            item(key = "avisos") {
-                Column(Modifier.padding(horizontal = 20.dp).animateContentSize(Movimiento.resorte()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (avisos != null) {
-                        TarjetaAvisosSinLeer(resumenAvisos, alAbrirAvisos)
-                        TarjetaActivarNotificaciones(
-                            notificaciones,
-                            "Te recordamos tus citas un día y una hora antes, y te avisamos cuando tu fisioterapeuta cambie tu rutina.",
-                            avisos::activarNotificaciones,
-                        )
-                    }
-                    AnimatedVisibility(estado.aviso != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                        TarjetaSuave(borde = ColoresPhysio.Exito) {
-                            Text(estado.aviso.orEmpty(), style = MaterialTheme.typography.bodyMedium)
-                            BotonEnlace("Entendido", viewModel::cerrarAviso)
+            if (amplia) {
+                // Pantalla ancha: ejercicios y citas a la izquierda; avisos, puntos y accesos a la derecha.
+                item(key = "tablero") {
+                    Row(Modifier.anchoCentrado(1640.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1.65f), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                            EstanteEjercicios(estado, alAbrirRutina, alMedirEjercicio, viewModel::cargar, enCuadricula = true)
+                            if (mostrarCitas && misCitas != null) SeccionCitas(misCitas)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                            bloqueAvisos()
+                            bloqueNumeros()
+                            bloquePasos()
+                            if (estado.pendientesEnvio > 0) bloquePendientes()
+                            bloqueAccesos()
                         }
                     }
                 }
-            }
-
-            item(key = "ejercicios") { EstanteEjercicios(estado, alAbrirRutina, alMedirEjercicio, viewModel::cargar) }
-
-            if (misCitas != null && citas != null && !citas.cargando) {
-                item(key = "citas") { SeccionCitas(misCitas) }
-            }
-
-            item(key = "numeros") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Numero("${estado.racha}", if (estado.racha == 1) "día seguido" else "días seguidos", ColoresPhysio.Lila, Modifier.weight(1f))
-                    Numero("${estado.puntos}", "puntos", ColoresPhysio.Lavanda, Modifier.weight(1f))
+            } else {
+                item(key = "avisos") { bloqueAvisos() }
+                item(key = "ejercicios") { EstanteEjercicios(estado, alAbrirRutina, alMedirEjercicio, viewModel::cargar) }
+                if (mostrarCitas && misCitas != null) {
+                    item(key = "citas") { SeccionCitas(misCitas) }
                 }
-            }
-
-            item(key = "pasos") { Box(Modifier.padding(horizontal = 20.dp)) { TarjetaPasos(estado.pasos, viewModel) } }
-
-            if (estado.pendientesEnvio > 0) {
-                item(key = "pendientes") {
-                    Box(Modifier.padding(horizontal = 20.dp)) {
-                        TarjetaSuave(fondo = ColoresPhysio.FondoPendiente, borde = ColoresPhysio.FondoPendiente) {
-                            Text(
-                                if (estado.pendientesEnvio == 1) "1 sesión espera conexión" else "${estado.pendientesEnvio} sesiones esperan conexión",
-                                color = ColoresPhysio.Pendiente,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                "Están guardadas en tu teléfono. Se enviarán a tu fisioterapeuta en cuanto haya conexión.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ColoresPhysio.Texto,
-                            )
-                            BotonPildora("Enviar ahora", viewModel::sincronizar, icono = null)
-                        }
-                    }
+                item(key = "numeros") { bloqueNumeros() }
+                item(key = "pasos") { bloquePasos() }
+                if (estado.pendientesEnvio > 0) {
+                    item(key = "pendientes") { bloquePendientes() }
                 }
-            }
-
-            item(key = "accesos") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Acceso("Prueba de escaleras", "Barómetro y pasos", Iconos.Escalera, ColoresPhysio.Exito, alAbrirEscaleras, Modifier.weight(1f))
-                    Acceso("Mi historial", "Sesiones anteriores", Iconos.Reloj, ColoresPhysio.AzulClaro, alAbrirHistorial, Modifier.weight(1f))
-                }
+                item(key = "accesos") { bloqueAccesos() }
             }
         }
     }
@@ -217,6 +275,7 @@ private fun Portada(
     alAbrirRutina: () -> Unit,
     alAbrirHistorial: () -> Unit,
     alAbrirEscaleras: () -> Unit,
+    amplia: Boolean = false,
 ) {
     val pager = rememberPagerState { paginas.size }
     val arrastrando by pager.interactionSource.collectIsDraggedAsState()
@@ -232,15 +291,17 @@ private fun Portada(
     val total = estado.rutina?.ejercicios?.size ?: 0
     val avance = if (total == 0) 0.4f else 0.15f + 0.85f * (estado.medidosHoyIds.size.toFloat() / total)
 
-    Box(Modifier.fillMaxWidth().height(586.dp)) {
+    // Pantalla ancha: una franja más baja, el dibujo (sin estirarse) a la derecha y el
+    // carrusel a la izquierda. Teléfono: el diseño de siempre.
+    Box(Modifier.fillMaxWidth().height(if (amplia) 480.dp else 586.dp)) {
         PortadaEscaleras(
             colorBase = colorDePagina(pagina),
-            modifier = Modifier.fillMaxWidth().height(400.dp),
+            modifier = Modifier.fillMaxWidth().height(if (amplia) 480.dp else 400.dp),
             avance = avance,
         )
 
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(start = if (amplia) 36.dp else 20.dp, end = if (amplia) 36.dp else 20.dp, top = if (amplia) 20.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Inicio", style = MaterialTheme.typography.headlineLarge, color = Color.White, modifier = Modifier.weight(1f))
@@ -262,8 +323,12 @@ private fun Portada(
             }
         }
 
-        Column(Modifier.fillMaxWidth().padding(top = 300.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            HorizontalPager(pager, Modifier.fillMaxWidth().height(250.dp)) { i ->
+        Column(
+            if (amplia) Modifier.align(Alignment.CenterStart).padding(start = 36.dp, top = 40.dp).widthIn(max = 660.dp).fillMaxWidth()
+            else Modifier.fillMaxWidth().padding(top = 300.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            HorizontalPager(pager, Modifier.fillMaxWidth().height(if (amplia) 270.dp else 250.dp)) { i ->
                 // Al deslizar, la página que sale se desvanece y se corre un poco (paralaje).
                 val desplazamiento = (pager.currentPage - i) + pager.currentPageOffsetFraction
                 Column(
@@ -281,7 +346,7 @@ private fun Portada(
                     }
                 }
             }
-            PuntosCarrusel(pager, Modifier.padding(top = 18.dp))
+            NavegacionPaginas(pager, Modifier.padding(top = 18.dp))
         }
     }
 }
@@ -369,8 +434,15 @@ private fun Modifier.anchoPildora() = widthIn(min = 220.dp)
 
 // ======================================================================= EJERCICIOS
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EstanteEjercicios(estado: InicioPacienteUiState, alAbrirRutina: () -> Unit, alMedir: (Int) -> Unit, alReintentar: () -> Unit) {
+private fun EstanteEjercicios(
+    estado: InicioPacienteUiState,
+    alAbrirRutina: () -> Unit,
+    alMedir: (Int) -> Unit,
+    alReintentar: () -> Unit,
+    enCuadricula: Boolean = false,
+) {
     val rutina = estado.rutina
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TituloSeccion(
@@ -386,8 +458,7 @@ private fun EstanteEjercicios(estado: InicioPacienteUiState, alAbrirRutina: () -
         }
         // Primero los que faltan; los ya medidos hoy van al final con su palomita.
         val orden = rutina.ejercicios.withIndex().sortedBy { it.value.id in estado.medidosHoyIds }
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            itemsIndexed(orden, key = { _, e -> e.value.id }) { _, (i, e) ->
+        val tarjeta: @Composable (Int, Ejercicio, Modifier, Dp) -> Unit = { i, e, modificador, ancho ->
                 TarjetaEpisodio(
                     numero = i + 1,
                     zona = e.zonaCorporal,
@@ -395,12 +466,25 @@ private fun EstanteEjercicios(estado: InicioPacienteUiState, alAbrirRutina: () -
                     detalle = dosis(e),
                     metodo = metodo(e),
                     alPulsar = { if (e.medibleConSensores) alMedir(e.id) else alAbrirRutina() },
-                    ancho = 262.dp,
+                    ancho = ancho,
                     alto = 146.dp,
                     completado = e.id in estado.medidosHoyIds,
                     tituloDentro = true,
-                    modifier = Modifier.animateItem(),
+                    modifier = modificador,
                 )
+        }
+        if (enCuadricula) {
+            // Las tarjetas llenan el ancho en columnas iguales (de 240 dp como mínimo).
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                val columnas = ((maxWidth + 12.dp) / (240.dp + 12.dp)).toInt().coerceAtLeast(1)
+                val ancho = ((maxWidth - 12.dp * (columnas - 1)) / columnas).value.toInt().dp
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    orden.forEach { (i, e) -> tarjeta(i, e, Modifier, ancho) }
+                }
+            }
+        } else {
+            CarruselHorizontal(contentPadding = PaddingValues(horizontal = 20.dp)) {
+                itemsIndexed(orden, key = { _, e -> e.value.id }) { _, (i, e) -> tarjeta(i, e, Modifier.animateItem(), 262.dp) }
             }
         }
     }
@@ -433,10 +517,11 @@ private fun iniciales(nombre: String): String =
 @Composable
 private fun SeccionCitas(viewModel: MisCitasViewModel) {
     val e by viewModel.estado.collectAsStateWithLifecycle()
+    var reagendando by remember { mutableStateOf<Cita?>(null) }
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TituloSeccion("Tus citas")
         if (e.proximas.isEmpty()) {
-            Text("No tienes citas agendadas. Para agendar, llama a la clínica.", style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.TextoSecundario)
+            Text("No tienes citas agendadas. Para agendar, llama a la clínica. Si ya tienes una, aquí puedes cambiarla de hora.", style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.TextoSecundario)
         }
         e.proximas.forEach { c ->
             TarjetaSuave {
@@ -455,12 +540,18 @@ private fun SeccionCitas(viewModel: MisCitasViewModel) {
                         Etiqueta(c.estado.etiqueta, c.estado.color)
                     }
                 }
-                BotonEnlace("Cancelar esta cita", { viewModel.pedirCancelar(c) }, habilitado = !e.procesando)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BotonEnlace("Cambiar fecha u hora", { reagendando = c }, habilitado = !e.procesando)
+                    BotonEnlace("Cancelar", { viewModel.pedirCancelar(c) }, habilitado = !e.procesando)
+                }
             }
         }
         e.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.Lila) }
     }
     e.cancelando?.let { c -> DialogoCancelarCita(c, null, null, viewModel::confirmarCancelacion, viewModel::cerrarCancelacion) }
+    reagendando?.let { c ->
+        DialogoReagendar(Dependencias.clinica, c, esFisioterapeuta = false, hoy = e.hoy, alCerrar = { reagendando = null }, alCambiar = viewModel::cargar)
+    }
 }
 
 private val DIAS_CORTOS = listOf("LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM")
@@ -468,8 +559,8 @@ private val DIAS_CORTOS = listOf("LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DO
 // ======================================================================= DATOS DEL DÍA
 
 @Composable
-private fun Numero(valor: String, texto: String, color: Color, modifier: Modifier) {
-    TarjetaSuave(modifier) {
+private fun Numero(valor: String, texto: String, color: Color, modifier: Modifier, alPulsar: (() -> Unit)? = null) {
+    TarjetaSuave(modifier, alPulsar = alPulsar) {
         Text(valor, style = MaterialTheme.typography.headlineMedium, color = color)
         Text(texto, style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.TextoSecundario)
     }

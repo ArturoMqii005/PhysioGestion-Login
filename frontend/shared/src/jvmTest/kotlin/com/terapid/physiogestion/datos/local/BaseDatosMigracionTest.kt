@@ -48,7 +48,7 @@ class BaseDatosMigracionTest {
 
         val bd = BaseDatosLocal(archivo.absolutePath)
         val almacen = AlmacenamientoLocal(bd)
-        val antigua = almacen.listarSesiones().single()
+        val antigua = almacen.listarSesiones(0).single()
         assertEquals("Del examen", antigua.observacion)
         assertNull(antigua.servidorId)
         assertEquals(listOf(1, 2), antigua.ejerciciosRealizados)
@@ -65,9 +65,9 @@ class BaseDatosMigracionTest {
             MedicionEjercicio(idEjercicio = 1, claveDia = "2026-10-14", medidoEn = 5, repeticiones = 30, repeticionesObjetivo = 30,
                 anguloMaximo = 91, anguloObjetivo = 90, duracionSegundos = 120)
         )
-        assertEquals(2, almacen.contarSesiones())
-        assertEquals(99, almacen.listarSesiones().first().servidorId)
-        assertEquals(1, almacen.medicionesDelDia("2026-10-14").size)
+        assertEquals(2, almacen.contarSesiones(0))
+        assertEquals(99, almacen.listarSesiones(0).first().servidorId)
+        assertEquals(1, almacen.medicionesDelDia(0, "2026-10-14").size)
         val version = bd.usar { c -> c.prepare("PRAGMA user_version").use { it.step(); it.getLong(0).toInt() } }
         assertEquals(VERSION_ESQUEMA, version)
         bd.cerrar()
@@ -96,13 +96,13 @@ class BaseDatosMigracionTest {
 
         val bd = BaseDatosLocal(archivo.absolutePath)
         val almacen = AlmacenamientoLocal(bd)
-        assertEquals(MetodoMedicion.SENSORES, almacen.medicionesDelDia("2026-10-26").single().metodo)
+        assertEquals(MetodoMedicion.SENSORES, almacen.medicionesDelDia(0, "2026-10-26").single().metodo)
 
         almacen.insertarMedicion(
             MedicionEjercicio(idEjercicio = 1, claveDia = "2026-10-27", medidoEn = 2, repeticiones = 30, repeticionesObjetivo = 30,
                 anguloMaximo = 93, anguloObjetivo = 90, duracionSegundos = 150, metodo = MetodoMedicion.CAMARA)
         )
-        assertEquals(MetodoMedicion.CAMARA, almacen.medicionesDelDia("2026-10-27").single().metodo)
+        assertEquals(MetodoMedicion.CAMARA, almacen.medicionesDelDia(0, "2026-10-27").single().metodo)
         val version = bd.usar { c -> c.prepare("PRAGMA user_version").use { it.step(); it.getLong(0).toInt() } }
         assertEquals(VERSION_ESQUEMA, version) // y cualquier versión posterior
         bd.cerrar()

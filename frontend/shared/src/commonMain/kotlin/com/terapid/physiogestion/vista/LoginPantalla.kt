@@ -1,5 +1,6 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.LogoXochi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,19 +80,20 @@ fun LoginPantalla(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Marca
-                Box(
-                    Modifier.size(64.dp).background(ColoresPhysio.Lila, RoundedCornerShape(18.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("PG", color = ColoresPhysio.Fondo, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                }
+                // Marca: la cara de Xochi, el ajolote de PhysioGestion.
+                LogoXochi(tamano = 88.dp, animado = true)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("PhysioGestion", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Text(
                         "Clínica Terapid By Farmacias",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "Luis Arturo Jiménez Morales",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ColoresPhysio.Lila,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
 
@@ -141,6 +143,14 @@ fun LoginPantalla(
                         habilitado = !estado.cargando,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
+
+                        Text(
+                            "Johan Dereck Cabañas Salazar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ColoresPhysio.Lila,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                 }
 
                 // Registro del paciente nuevo con el código de invitación (USR-01).
@@ -156,6 +166,7 @@ fun LoginPantalla(
                         enabled = !estado.cargando,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) { Text("Crear mi cuenta") }
+
                 }
 
                 // Servidor (etapa local): permite apuntar a la IP de la computadora desde un celular físico.
@@ -176,6 +187,14 @@ fun LoginPantalla(
                         textAlign = TextAlign.Center,
                     )
                 }
+                Text(
+                    "Sebastián Banda Pasquel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ColoresPhysio.Lila,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
 
                 // Dato de las variables de entorno: solo aparece fuera de producción.
                 if (Entorno.registroActivo) {

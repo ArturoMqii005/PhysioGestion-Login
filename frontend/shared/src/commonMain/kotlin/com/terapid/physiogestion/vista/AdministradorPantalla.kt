@@ -1,5 +1,9 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.viewmodel.ResumenAvisosViewModel
+import com.terapid.physiogestion.vista.componentes.VigilarAvisos
+import com.terapid.physiogestion.vista.componentes.resumenOVacio
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -47,6 +51,9 @@ import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
 import com.terapid.physiogestion.vista.tema.ColoresPhysio
+import com.terapid.physiogestion.vista.componentes.ListaAdaptable
+import com.terapid.physiogestion.vista.componentes.completo
+import androidx.compose.foundation.lazy.staggeredgrid.items
 
 /** VISTA del rol ADMINISTRADOR: resumen, alta del personal y lista de usuarios con su estado. */
 @Composable
@@ -55,21 +62,33 @@ fun AdministradorPantalla(
     viewModel: AdministradorViewModel,
     alCerrarSesion: () -> Unit,
     alCambiarContrasena: (() -> Unit)? = null,
+    avisos: ResumenAvisosViewModel? = null,
+    alAbrirAvisos: () -> Unit = {},
+    herramientas: com.terapid.physiogestion.viewmodel.HerramientasAdminViewModel? = null,
+    alAbrirCanjes: () -> Unit = {},
+    alAbrirBitacora: () -> Unit = {},
 ) {
+    val resumenAvisos by avisos.resumenOVacio.collectAsStateWithLifecycle()
+    if (avisos != null) VigilarAvisos(avisos)
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
+        ListaAdaptable(
             modifier = Modifier.fillMaxSize().safeDrawingPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            espacio = 12.dp,
         ) {
-            item { EncabezadoRol("Panel de administración", usuario, alCerrarSesion, alCambiarContrasena) }
+            completo {
+                EncabezadoRol(
+                    "Panel de administración", usuario, alCerrarSesion, alCambiarContrasena,
+                    resumenAvisos.sinLeer, alAbrirAvisos.takeIf { avisos != null },
+                )
+            }
 
             when {
-                estado.cargando -> item { Cargando("Cargando usuarios…") }
-                estado.error != null -> item { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
+                estado.cargando -> completo { Cargando("Cargando usuarios…") }
+                estado.error != null -> completo { ErrorConReintento(estado.error ?: "", viewModel::cargar) }
                 else -> {
-                    item { Text("Usuarios por perfil", style = MaterialTheme.typography.titleMedium) }
+                    completo { Text("Usuarios por perfil", style = MaterialTheme.typography.titleMedium) }
                     // Tarjetas de resumen, dos por fila.
                     items(Rol.entries.chunked(2)) { par ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -86,8 +105,11 @@ fun AdministradorPantalla(
                     if (viewModel.puedeAdministrar) {
                         item { FormularioAlta(viewModel) }
                     }
-                    estado.aviso?.let { item { MensajeInfo(it) } }
-                    item {
+                    if (herramientas != null) {
+                        item { TarjetaHerramientasAdmin(herramientas, alAbrirCanjes, alAbrirBitacora) }
+                    }
+                    estado.aviso?.let { completo { MensajeInfo(it) } }
+                    completo {
                         Text(
                             "Usuarios del sistema (${estado.usuarios.size})",
                             style = MaterialTheme.typography.titleMedium,
@@ -100,12 +122,13 @@ fun AdministradorPantalla(
                             cambiando = estado.cambiandoId == u.id,
                             alAlternar = if (viewModel.puedeAdministrar) ({ viewModel.alternarActivo(u) }) else null,
                             alEditar = if (viewModel.puedeAdministrar) ({ viewModel.abrirEdicion(u) }) else null,
+                            alRestablecer = if (herramientas != null && u.id != usuario.id) ({ herramientas.pedirRestablecer(u) }) else null,
                         )
                     }
                 }
             }
 
-            item {
+            completo {
                 Text(
                     "Conectado a ${ConfiguracionApi.urlServidor}",
                     style = MaterialTheme.typography.labelSmall,
@@ -204,7 +227,7 @@ private fun FormularioAlta(viewModel: AdministradorViewModel) {
 }
 
 @Composable
-private fun FilaUsuario(u: Usuario, esYo: Boolean, cambiando: Boolean, alAlternar: (() -> Unit)?, alEditar: (() -> Unit)?) {
+private fun FilaUsuario(u: Usuario, esYo: Boolean, cambiando: Boolean, alAlternar: (() -> Unit)?, alEditar: (() -> Unit)?, alRestablecer: (() -> Unit)? = null) {
     TarjetaPhysio(borde = if (u.activo) MaterialTheme.colorScheme.outline else ColoresPhysio.Alerta) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -219,6 +242,7 @@ private fun FilaUsuario(u: Usuario, esYo: Boolean, cambiando: Boolean, alAlterna
             if (!u.correoVerificado) Etiqueta("Correo sin confirmar", ColoresPhysio.Pendiente)
             if (esYo) Etiqueta("Tú", ColoresPhysio.AzulClaro)
             Column(Modifier.weight(1f)) {}
+            if (alRestablecer != null) BotonEnlace("Contraseña", alRestablecer, habilitado = !cambiando)
             if (alEditar != null) BotonEnlace("Editar", alEditar, habilitado = !cambiando)
             if (alAlternar != null && !esYo) {
                 BotonEnlace(if (u.activo) "Desactivar" else "Activar", alAlternar, habilitado = !cambiando)

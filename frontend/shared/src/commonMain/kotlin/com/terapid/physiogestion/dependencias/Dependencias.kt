@@ -6,6 +6,7 @@ import com.terapid.physiogestion.datos.RevisorSegundoPlano
 import com.terapid.physiogestion.datos.ClinicaRepositorio
 import com.terapid.physiogestion.datos.CuentaRepositorio
 import com.terapid.physiogestion.datos.EscalerasRepositorio
+import com.terapid.physiogestion.datos.ExtrasRepositorio
 import com.terapid.physiogestion.datos.GestorSesion
 import com.terapid.physiogestion.datos.PreferenciasRepositorio
 import com.terapid.physiogestion.datos.RutinaRepositorio
@@ -15,8 +16,8 @@ import com.terapid.physiogestion.datos.local.AlmacenArchivos
 import com.terapid.physiogestion.datos.local.AlmacenPreferencias
 import com.terapid.physiogestion.datos.local.AlmacenSeguro
 import com.terapid.physiogestion.datos.local.AlmacenamientoLocal
-import com.terapid.physiogestion.datos.local.BaseDatosLocal
 import com.terapid.physiogestion.datos.local.PersistenciaSesion
+import com.terapid.physiogestion.datos.local.crearAlmacenamientoLocal
 import com.terapid.physiogestion.datos.remoto.AutenticacionApi
 import com.terapid.physiogestion.datos.remoto.AvisosApi
 import com.terapid.physiogestion.datos.remoto.ClinicaApi
@@ -24,6 +25,7 @@ import com.terapid.physiogestion.datos.remoto.ConfiguracionApi
 import com.terapid.physiogestion.datos.remoto.CuentaApi
 import com.terapid.physiogestion.datos.remoto.EjercicioApi
 import com.terapid.physiogestion.datos.remoto.EscalerasApi
+import com.terapid.physiogestion.datos.remoto.ExtrasApi
 import com.terapid.physiogestion.datos.remoto.RutinaApi
 import com.terapid.physiogestion.datos.remoto.SesionApi
 import com.terapid.physiogestion.datos.remoto.crearClienteHttp
@@ -35,7 +37,7 @@ import com.terapid.physiogestion.plataforma.Notificador
 import com.terapid.physiogestion.plataforma.SinNotificaciones
 import com.terapid.physiogestion.plataforma.ahoraEnMilisegundos
 import com.terapid.physiogestion.plataforma.claveDelDia
-import com.terapid.physiogestion.plataforma.rutaBaseDatos
+import com.terapid.physiogestion.servicio.AvisosLocales
 import com.terapid.physiogestion.servicio.SeguimientoServicio
 import kotlinx.serialization.json.Json
 
@@ -45,13 +47,17 @@ import kotlinx.serialization.json.Json
  */
 object Dependencias {
     /** Configuración del serializador, compartida por el cliente HTTP y la copia local. */
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        // Un valor de enum que esta versión no conoce (un tipo de aviso nuevo) toma el valor por defecto.
+        coerceInputValues = true
+    }
 
     private val clienteHttp by lazy { crearClienteHttp(json) }
 
     // ---- Almacenamiento local: base de datos, preferencias, archivos y almacén cifrado ----
-    private val baseDatos by lazy { BaseDatosLocal(rutaBaseDatos("physiogestion.db")) }
-    val almacenamiento: AlmacenamientoLocal by lazy { AlmacenamientoLocal(baseDatos, json) }
+    // (SQLite en Android, iOS y escritorio; memoria en el navegador)
+    val almacenamiento: AlmacenamientoLocal by lazy { crearAlmacenamientoLocal(json) }
     private val almacenPreferencias by lazy { AlmacenPreferencias() }
     val archivos: AlmacenArchivos by lazy { AlmacenArchivos() }
 
@@ -67,12 +73,20 @@ object Dependencias {
 
     // ---- Repositorios ----
     val autenticacion: AutenticacionRepositorio by lazy {
-        AutenticacionRepositorio(AutenticacionApi(clienteHttp), gestorSesion)
+        AutenticacionRepositorio(AutenticacionApi(clienteHttp), gestorSesion) { tokenSesion ->
+            notificador.tokenPush()?.let { avisosApi.quitarDispositivo(tokenSesion, it) }
+        }
     }
 
     val clinica: ClinicaRepositorio by lazy { ClinicaRepositorio(ClinicaApi(clienteHttp), gestorSesion) }
 
     val cuentas: CuentaRepositorio by lazy { CuentaRepositorio(CuentaApi(clienteHttp), gestorSesion) }
+
+    /** Recompensas, mensajes, dolor, historial, acompañante, bitácora y recuperación en recepción (v1.7). */
+    val extras: ExtrasRepositorio by lazy { ExtrasRepositorio(ExtrasApi(clienteHttp), gestorSesion) }
+    val caja: com.terapid.physiogestion.datos.CajaRepositorio by lazy {
+        com.terapid.physiogestion.datos.CajaRepositorio(com.terapid.physiogestion.datos.remoto.CajaApi(clienteHttp), gestorSesion)
+    }
 
     val rutinas: RutinaRepositorio by lazy {
         RutinaRepositorio(RutinaApi(clienteHttp, json), almacenamiento, gestorSesion)
@@ -84,7 +98,9 @@ object Dependencias {
 
     val escaleras: EscalerasRepositorio by lazy { EscalerasRepositorio(EscalerasApi(clienteHttp), almacenamiento, gestorSesion) }
 
-    val avisos: AvisosRepositorio by lazy { AvisosRepositorio(AvisosApi(clienteHttp), gestorSesion, preferencias) }
+    private val avisosApi by lazy { AvisosApi(clienteHttp) }
+
+    val avisos: AvisosRepositorio by lazy { AvisosRepositorio(avisosApi, gestorSesion, preferencias) }
 
     // ---- Notificaciones (NOT-01..04) ----
 
@@ -93,6 +109,11 @@ object Dependencias {
      * NotificadorAndroid). Mientras tanto, y en escritorio e iOS, no hace nada.
      */
     var notificador: Notificador = SinNotificaciones
+
+    /** Avisos locales (agenda, racha, resumen semanal, escaleras): el texto se arma en código común. */
+    val locales: AvisosLocales by lazy {
+        AvisosLocales(gestorSesion, clinica, sesiones, preferencias, { claveDelDia(ahoraEnMilisegundos()) }, rutinas)
+    }
 
     /** Lo que corre en segundo plano: avisos nuevos, sesiones sin enviar y recordatorios de cita. */
     val revisor: RevisorSegundoPlano by lazy {

@@ -84,6 +84,8 @@ fun TarjetaEjercicio(
     alCambiar: () -> Unit,
     medicion: MedicionEjercicio? = null,
     alMedir: (() -> Unit)? = null,
+    /** Ya quedó guardado hoy: aparece bloqueado («Hecho hoy»); al tocarlo se pregunta si repetirlo. */
+    hechoHoy: Boolean = false,
 ) {
     TarjetaPhysio(
         fondo = if (realizado) ColoresPhysio.Lila.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface,
@@ -107,6 +109,7 @@ fun TarjetaEjercicio(
                     style = MaterialTheme.typography.bodySmall,
                     color = ColoresPhysio.Lila,
                 )
+                if (hechoHoy) Etiqueta("Hecho hoy · bloqueado", ColoresPhysio.Exito, Modifier.padding(top = 4.dp))
             }
             Checkbox(
                 checked = realizado,
@@ -119,6 +122,7 @@ fun TarjetaEjercicio(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        VideoTutorial(ejercicio)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Etiqueta(
                 texto = if (realizado) "Realizado · ${ejercicio.zonaCorporal}" else "Pendiente · ${ejercicio.zonaCorporal}",

@@ -10,9 +10,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Versión del esquema. Se incrementa cada vez que cambia alguna tabla. */
-const val VERSION_ESQUEMA = 4
-
 /**
  * ALMACENAMIENTO LOCAL · BASE DE DATOS SQLite dentro del teléfono (RI-06).
  *
@@ -72,12 +69,23 @@ class BaseDatosLocal(
             }
         }
         // Versión 4 (prueba de escaleras): solo agrega la tabla prueba_escaleras, que crearTablas ya creó.
+        if (version < 5) {
+            // Versión 5: cada registro guarda de qué paciente es. Lo que se guardó antes queda con
+            // paciente_id = 0: no se muestra ni se envía con ninguna cuenta (no se sabe de quién era).
+            for (tabla in listOf("sesion", "medicion_ejercicio", "prueba_escaleras")) {
+                val columnas = c.prepare("PRAGMA table_info($tabla)").use { st -> buildList { while (st.step()) add(st.getText(1)) } }
+                if ("paciente_id" !in columnas) c.execSQL("ALTER TABLE $tabla ADD COLUMN paciente_id INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         c.execSQL("PRAGMA user_version = $VERSION_ESQUEMA")
         // Índices: el historial se ordena por fecha y la cola de envío se busca por pendiente_envio.
         c.execSQL("CREATE INDEX IF NOT EXISTS idx_sesion_fin ON sesion (fin DESC)")
         c.execSQL("CREATE INDEX IF NOT EXISTS idx_sesion_pendientes ON sesion (pendiente_envio)")
         c.execSQL("CREATE INDEX IF NOT EXISTS idx_medicion_dia ON medicion_ejercicio (clave_dia, ejercicio_id)")
         c.execSQL("CREATE INDEX IF NOT EXISTS idx_escaleras_fecha ON prueba_escaleras (medido_en DESC)")
+        c.execSQL("CREATE INDEX IF NOT EXISTS idx_sesion_paciente ON sesion (paciente_id, fin DESC)")
+        c.execSQL("CREATE INDEX IF NOT EXISTS idx_medicion_paciente ON medicion_ejercicio (paciente_id, clave_dia)")
+        c.execSQL("CREATE INDEX IF NOT EXISTS idx_escaleras_paciente ON prueba_escaleras (paciente_id, medido_en DESC)")
     }
 
     private fun crearTablas(c: SQLiteConnection) {
@@ -111,7 +119,8 @@ class BaseDatosLocal(
                 alerta_dolor       INTEGER NOT NULL,
                 pendiente_envio    INTEGER NOT NULL DEFAULT 1,
                 servidor_id        INTEGER,
-                detalle_ejercicios TEXT    NOT NULL DEFAULT '[]'
+                detalle_ejercicios TEXT    NOT NULL DEFAULT '[]',
+                paciente_id        INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -129,7 +138,8 @@ class BaseDatosLocal(
                 angulo_objetivo       INTEGER,
                 duracion_segundos     INTEGER NOT NULL,
                 enviado               INTEGER NOT NULL DEFAULT 0,
-                metodo                TEXT    NOT NULL DEFAULT 'SENSORES'
+                metodo                TEXT    NOT NULL DEFAULT 'SENSORES',
+                paciente_id           INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -145,7 +155,8 @@ class BaseDatosLocal(
                 escalones         INTEGER NOT NULL,
                 pasos             INTEGER,
                 duracion_segundos INTEGER NOT NULL,
-                enviado           INTEGER NOT NULL DEFAULT 0
+                enviado           INTEGER NOT NULL DEFAULT 0,
+                paciente_id       INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )

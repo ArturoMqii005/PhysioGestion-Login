@@ -18,7 +18,12 @@ data class RegistroSolicitud(
 )
 
 @Serializable
-data class RegistroRespuesta(val mensaje: String, val correoEnmascarado: String)
+data class RegistroRespuesta(
+    val mensaje: String,
+    val correoEnmascarado: String,
+    /** false si la clínica todavía no envía correos: la cuenta ya está lista para entrar. */
+    val requiereVerificacion: Boolean = true,
+)
 
 @Serializable
 data class VerificarCorreoSolicitud(val correo: String, val codigo: String)

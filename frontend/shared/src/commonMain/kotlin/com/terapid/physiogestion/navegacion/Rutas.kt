@@ -63,6 +63,7 @@ fun rutaInicialPara(rol: Rol): Any = when (rol) {
     Rol.FISIOTERAPEUTA -> RutaFisioterapeuta
     Rol.RECEPCIONISTA -> RutaRecepcion
     Rol.PACIENTE -> RutaPaciente
+    Rol.ACOMPANANTE -> RutaAcompanante
 }
 
 // ---------------- Cuentas (antes de iniciar sesión o antes de abrir la vista del rol) ----------------
@@ -133,9 +134,59 @@ data object RutaAvisos
 @Serializable
 data class RutaEditarRutina(val pacienteId: Int)
 
+/** Recepción y administración: solicitudes de cambio de cita de los pacientes. */
+@Serializable
+data object RutaSolicitudes
+
+/** Recepción y administración: anuncios de la clínica. */
+@Serializable
+data object RutaAnuncios
+
+// ---------------- Versión 1.7: premios, mensajes, dolor, acompañantes, canjes y bitácora ----------------
+
+/** Pestaña «Premios» del paciente: puntos, nivel, racha y canjes. */
+@Serializable
+data object RutaRecompensas
+
+/** Conversación con el fisioterapeuta. pacienteId = 0: la del propio paciente. */
+@Serializable
+data class RutaMensajes(val pacienteId: Int = 0, val titulo: String = "Mensajes")
+
+/** El paciente anota dolor fuera de sus sesiones. */
+@Serializable
+data object RutaDolor
+
+/** El paciente invita o quita a sus acompañantes. */
+@Serializable
+data object RutaAcompanantes
+
+/** Vista principal de la cuenta ACOMPAÑANTE. */
+@Serializable
+data object RutaAcompanante
+
+/** Recepción y administración: canjes de puntos y catálogo de recompensas. */
+@Serializable
+data object RutaCanjes
+
+/** Administración: bitácora de operaciones. */
+@Serializable
+data object RutaBitacora
+
 fun Cita.aRutaReprogramar() = RutaReprogramarCita(id, paciente, pacienteId ?: 0, fisioterapeutaId, fisioterapeuta, fecha, hora, duracionMinutos, motivo)
 
 fun RutaReprogramarCita.aCita() = Cita(
     id = id, hora = hora, paciente = paciente, fisioterapeutaId = fisioterapeutaId, fisioterapeuta = fisioterapeuta,
     motivo = motivo, estado = EstadoCita.PENDIENTE, fecha = fecha, pacienteId = pacienteId.takeIf { it > 0 }, duracionMinutos = duracion,
 )
+
+/** Caja de recepción: cobros, corte del día y precios. */
+@Serializable
+data object RutaCaja
+
+/** Nuevo cobro; con [citaId] (> 0) se cobra esa cita de hoy. */
+@Serializable
+data class RutaNuevoCobro(val citaId: Int = 0)
+
+/** Pagos del paciente con sus recibos. */
+@Serializable
+data object RutaMisPagos

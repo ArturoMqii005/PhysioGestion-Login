@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Cada cuánto revisa la app sus avisos mientras la vista del rol está en pantalla. */
-const val REVISION_EN_PANTALLA_MS = 30_000L
+/** Cada cuánto se revisan los avisos con la pantalla abierta (15 s: el dolor alto llega casi al instante). */
+const val REVISION_EN_PANTALLA_MS = 15_000L
 
 /**
  * Permiso de notificaciones compartido por la bandeja y las vistas de cada rol.
@@ -29,6 +30,7 @@ private fun estadoNotificaciones(n: Notificador) = EstadoNotificaciones(pedirlo 
 
 private suspend fun activar(permisos: GestorPermisos, notificador: Notificador): EstadoNotificaciones {
     permisos.solicitar(Permiso.NOTIFICACIONES)
+    notificador.pedirPermiso()
     return if (notificador.permitidas()) {
         EstadoNotificaciones(pedirlo = false, mensaje = "Listo: te avisaremos aunque la app esté cerrada.")
     } else {

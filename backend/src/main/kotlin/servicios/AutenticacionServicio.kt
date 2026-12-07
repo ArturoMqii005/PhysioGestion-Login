@@ -54,6 +54,24 @@ class AutenticacionServicio(
     almacen: AlmacenDocumentos = AlmacenEnMemoria(),
     json: Json = Json { ignoreUnknownKeys = true },
 ) {
+    /**
+     * Se llama después de cambiar la contraseña ([porRecuperacion]: con el código del correo).
+     * Application lo conecta con el aviso de seguridad que llega como push.
+     */
+    var alCambiarContrasena: (usuarioId: Int, porRecuperacion: Boolean) -> Unit = { _, _ -> }
+
+    /** Acompañantes (RF-901): si el paciente ya canceló la invitación, no se puede usar. */
+    var acompananteVigente: (codigo: String) -> Boolean = { true }
+
+    /** Se llama al crear la cuenta de un acompañante, para activar su vínculo con el paciente. */
+    var alRegistrarAcompanante: (cuenta: UsuarioRegistrado, invitacion: Invitacion) -> Unit = { _, _ -> }
+
+    /**
+     * Sin proveedor de correo (BREVO_API_KEY) los códigos no le llegan a nadie: las cuentas
+     * nuevas quedan verificadas y la recuperación se hace en recepción.
+     */
+    val correoConfigurado: Boolean get() = correo !is CorreoEnRegistro
+
     companion object {
         const val VERSION_AVISO = "2026-11"
         const val DIAS_SESION = 30L
@@ -218,6 +236,9 @@ class AutenticacionServicio(
             if (invitacion == null || invitacion.usada || Instant.parse(invitacion.venceEn).toEpochMilli() < ahora()) {
                 throw DatosNoProcesables("El código de invitación no es válido, ya se usó o venció. Pide uno nuevo en recepción.", "INVITACION_INVALIDA")
             }
+            if (invitacion.paraAcompanante && !acompananteVigente(codigo)) {
+                throw DatosNoProcesables("El paciente canceló esta invitación. Pídele una nueva.", "INVITACION_INVALIDA")
+            }
             if (usuarios.values.any { it.usuario.equals(usuario, ignoreCase = true) }) throw Conflicto("Ese usuario ya está en uso. Elige otro.")
             if (usuarios.values.any { it.correo.equals(correoNuevo, ignoreCase = true) }) {
                 throw Conflicto("Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.")
@@ -227,17 +248,26 @@ class AutenticacionServicio(
                 usuario = usuario,
                 contrasenaHash = Contrasenas.hash(s.contrasena),
                 nombre = invitacion.nombrePaciente,
-                rol = Rol.PACIENTE,
-                pacienteId = invitacion.pacienteId,
+                rol = if (invitacion.paraAcompanante) Rol.ACOMPANANTE else Rol.PACIENTE,
+                // El acompañante no es paciente: su relación con el paciente vive en el vínculo.
+                pacienteId = if (invitacion.paraAcompanante) null else invitacion.pacienteId,
                 correo = correoNuevo,
-                correoVerificado = false,
+                correoVerificado = !correoConfigurado,
                 avisoAceptado = VERSION_AVISO,
             )
             guardarUsuario(creado)
             val usada = invitacion.copy(usada = true)
             invitaciones[codigo] = usada
             colInvitaciones.guardar(usada)
+            if (invitacion.paraAcompanante) alRegistrarAcompanante(creado, invitacion)
             creado
+        }
+        if (!correoConfigurado) {
+            return RegistroRespuesta(
+                mensaje = "Tu cuenta se creó. Ya puedes iniciar sesión.",
+                correoEnmascarado = enmascarar(correoNuevo),
+                requiereVerificacion = false,
+            )
         }
         enviarCodigo("VERIFICACION:${nuevo.correo}", nuevo.correo!!) { PlantillasCorreo.verificacion(nuevo.nombre, it) }
         return RegistroRespuesta(
@@ -275,6 +305,12 @@ class AutenticacionServicio(
      * nadie pueda averiguar qué correos tienen cuenta (OWASP).
      */
     fun solicitarRecuperacion(correoDado: String): String {
+        if (!correoConfigurado) {
+            throw DatosNoProcesables(
+                "Por ahora la clínica no envía correos. Pide en recepción que restablezcan tu contraseña.",
+                "CORREO_NO_CONFIGURADO",
+            )
+        }
         val correoLimpio = correoDado.trim().lowercase()
         val u = buscarPorCorreo(correoLimpio)
         if (u != null && u.activo && u.correoVerificado) {
@@ -295,6 +331,7 @@ class AutenticacionServicio(
         fallos.remove(u.usuario.lowercase())
         fallos.remove(correoLimpio)
         correo.enviar(PlantillasCorreo.contrasenaCambiada(u.nombre).copy(para = correoLimpio))
+        runCatching { alCambiarContrasena(u.id, true) }
         return "Tu contraseña se cambió. Inicia sesión con la nueva."
     }
 
@@ -307,6 +344,7 @@ class AutenticacionServicio(
         guardarUsuario(u.copy(contrasenaHash = Contrasenas.hash(nueva), debeCambiarContrasena = false))
         cerrarSesionesDe(u.id, excepto = tokenActual)
         u.correo?.let { correo.enviar(PlantillasCorreo.contrasenaCambiada(u.nombre).copy(para = it)) }
+        runCatching { alCambiarContrasena(u.id, false) }
         return "Tu contraseña se cambió. Cerramos tus sesiones en otros dispositivos."
     }
 
@@ -345,6 +383,83 @@ class AutenticacionServicio(
     }
 
     fun invitaciones(): List<Invitacion> = invitaciones.values.sortedByDescending { it.creadaEn }
+
+    /** El paciente invita a su acompañante (RF-901): mismo código de 7 días, pero crea una cuenta ACOMPANANTE. */
+    fun crearInvitacionAcompanante(pacienteId: Int, nombreAcompanante: String, creadaPor: String): Invitacion {
+        val nombre = nombreAcompanante.trim().replace(Regex("\\s+"), " ")
+        if (nombre.length !in 5..80 || !nombre.contains(' ')) {
+            throw DatosNoProcesables("Escribe el nombre completo de tu acompañante (nombre y apellidos).")
+        }
+        return synchronized(this) {
+            var codigo: String
+            do { codigo = Contrasenas.codigoInvitacion() } while (invitaciones.containsKey(codigo))
+            val t = ahora()
+            Invitacion(
+                codigo = codigo,
+                pacienteId = pacienteId,
+                nombrePaciente = nombre,
+                creadaPor = creadaPor,
+                creadaEn = iso(t),
+                venceEn = iso(t + DIAS_INVITACION * MS_DIA),
+                paraAcompanante = true,
+            ).also {
+                invitaciones[codigo] = it
+                colInvitaciones.guardar(it)
+            }
+        }
+    }
+
+    /** Invalida una invitación que todavía no se usa (el paciente canceló a su acompañante). */
+    fun cancelarInvitacion(codigo: String) = synchronized(this) {
+        invitaciones[codigo]?.takeIf { !it.usada }?.let {
+            val usada = it.copy(usada = true)
+            invitaciones[codigo] = usada
+            colInvitaciones.guardar(usada)
+        }
+    }
+
+    /**
+     * Recuperación de cuenta en recepción (sin correo): el personal le da al usuario una
+     * contraseña temporal que debe cambiar al entrar. Cierra sus sesiones abiertas.
+     * Administración restablece a cualquiera (menos a sí misma); recepción, solo a pacientes y acompañantes.
+     */
+    fun restablecerPorPersonal(id: Int, quien: com.terapid.physiogestion.modelos.UsuarioPublico): com.terapid.physiogestion.modelos.RestablecerRespuesta {
+        val u = usuarios[id] ?: throw io.ktor.server.plugins.NotFoundException("La cuenta $id no existe.")
+        when {
+            u.id == quien.id -> throw DatosNoProcesables("Para tu propia cuenta usa «Cambiar contraseña».")
+            quien.rol == Rol.ADMINISTRADOR -> Unit
+            quien.rol == Rol.RECEPCIONISTA && u.rol in setOf(Rol.PACIENTE, Rol.ACOMPANANTE) -> Unit
+            else -> throw AccesoDenegado()
+        }
+        val temporal = Contrasenas.temporal()
+        synchronized(this) {
+            guardarUsuario(u.copy(contrasenaHash = Contrasenas.hash(temporal), debeCambiarContrasena = true, correoVerificado = true))
+        }
+        cerrarSesionesDe(u.id)
+        runCatching { alCambiarContrasena(u.id, true) }
+        return com.terapid.physiogestion.modelos.RestablecerRespuesta(u.usuario, temporal)
+    }
+
+    /** Datos de demostración: cuenta lista para entrar (correo verificado y aviso aceptado). */
+    fun crearCuentaDemo(usuario: String, nombre: String, rol: Rol, correo: String, contrasena: String, pacienteId: Int? = null): UsuarioRegistrado =
+        synchronized(this) {
+            usuarios.values.firstOrNull { it.usuario == usuario }?.let { return it }
+            UsuarioRegistrado(
+                id = (usuarios.keys.maxOrNull() ?: 0) + 1,
+                usuario = usuario,
+                contrasenaHash = Contrasenas.hash(contrasena),
+                nombre = nombre,
+                rol = rol,
+                pacienteId = pacienteId,
+                correo = correo,
+                correoVerificado = true,
+                avisoAceptado = VERSION_AVISO,
+            ).also(::guardarUsuario)
+        }
+
+    /** Siguiente número de paciente libre (cuentas, invitaciones y rutinas). */
+    fun siguientePacienteId(otros: Collection<Int> = emptyList()): Int =
+        ((usuarios.values.mapNotNull { it.pacienteId } + invitaciones.values.filter { !it.paraAcompanante }.map { it.pacienteId } + otros).maxOrNull() ?: 0) + 1
 
     /** Alta del personal (USR-02): la cuenta nace con una contraseña temporal que hay que cambiar. */
     fun darDeAlta(s: AltaUsuarioSolicitud): AltaUsuarioRespuesta {

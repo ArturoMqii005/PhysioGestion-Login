@@ -30,7 +30,9 @@ import com.terapid.physiogestion.datos.local.formatearTamano
 import com.terapid.physiogestion.modelo.Usuario
 import com.terapid.physiogestion.plataforma.formatearFechaHora
 import com.terapid.physiogestion.viewmodel.PerfilViewModel
+import com.terapid.physiogestion.vista.componentes.DosColumnas
 import com.terapid.physiogestion.vista.componentes.EncabezadoSecundario
+import com.terapid.physiogestion.vista.componentes.anchoCentrado
 import com.terapid.physiogestion.vista.componentes.Etiqueta
 import com.terapid.physiogestion.vista.componentes.TarjetaPhysio
 import com.terapid.physiogestion.vista.componentes.color
@@ -45,15 +47,20 @@ fun PerfilPantalla(
     alRegresar: () -> Unit,
     alCerrarSesion: () -> Unit,
     alCambiarContrasena: () -> Unit = {},
+    alAbrirAcompanantes: (() -> Unit)? = null,
+    exportar: com.terapid.physiogestion.viewmodel.ExportarHistorialViewModel? = null,
+    alAbrirPagos: (() -> Unit)? = null,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val exportacion = exportar?.estado?.collectAsStateWithLifecycle()?.value
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp).anchoCentrado(1200.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             EncabezadoSecundario("Mi perfil", alRegresar)
 
+            DosColumnas(izquierda = {
             TarjetaPhysio {
                 Text(usuario.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text("@${usuario.usuario}", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -63,6 +70,43 @@ fun PerfilPantalla(
                     "Racha actual: ${estado.racha} " + if (estado.racha == 1) "día seguido" else "días seguidos",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+
+            if (alAbrirAcompanantes != null || exportar != null) {
+                Seccion("Mi información") {
+                    if (alAbrirPagos != null) {
+                        Text("Mis pagos")
+                        Text(
+                            "Lo que has pagado en la clínica y tus recibos.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = alAbrirPagos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis pagos y recibos") }
+                    }
+                    if (alAbrirAcompanantes != null) {
+                        Text("Acompañantes")
+                        Text(
+                            "Un familiar o cuidador puede ver tus citas y si hiciste tu rutina.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = alAbrirAcompanantes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis acompañantes") }
+                    }
+                    if (exportar != null) {
+                        Text("Mi historial completo")
+                        Text(
+                            "Tus sesiones, dolor, citas y canjes en un archivo que abre Excel o Google Sheets.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(
+                            onClick = exportar::exportar,
+                            enabled = exportacion?.exportando != true,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(if (exportacion?.exportando == true) "Preparando archivo…" else "Descargar mi historial") }
+                        exportacion?.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.Lila) }
+                    }
+                }
             }
 
             Seccion("Recordatorios") {
@@ -109,6 +153,7 @@ fun PerfilPantalla(
                 }
             }
 
+            }, derecha = {
             Seccion("Permisos") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -169,6 +214,7 @@ fun PerfilPantalla(
             OutlinedButton(onClick = alCerrarSesion, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Cerrar sesión")
             }
+            })
         }
     }
 }
