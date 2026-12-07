@@ -59,12 +59,12 @@ fun BarraPestanas(pestanas: List<Pestana>, seleccionada: Int, alElegir: (Int) ->
             val ancho = maxWidth / pestanas.size
             val x by animateDpAsState(ancho * seleccionada.coerceAtLeast(0), spring(dampingRatio = 0.78f, stiffness = 520f), label = "pildora")
             if (seleccionada >= 0) {
-                Box(Modifier.offset(x = x).width(ancho).fillMaxHeight().background(ColoresPhysio.Elevada, RoundedCornerShape(16.dp)))
+                Box(Modifier.offset(x = x).width(ancho).fillMaxHeight().background(ColoresPhysio.TinteVioleta, RoundedCornerShape(16.dp)))
             }
             Row(Modifier.fillMaxSize()) {
                 pestanas.forEachIndexed { i, p ->
                     val activa = i == seleccionada
-                    val color by animateColorAsState(if (activa) Color.White else ColoresPhysio.TextoSecundario, label = "colorPestana")
+                    val color by animateColorAsState(if (activa) ColoresPhysio.Tinta else ColoresPhysio.TextoSecundario, label = "colorPestana")
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
                             .presionable(escala = 0.9f, etiqueta = p.etiqueta, rol = Role.Tab) { alElegir(i) }
@@ -115,11 +115,11 @@ fun RielPestanas(pestanas: List<Pestana>, seleccionada: Int, alElegir: (Int) -> 
         }
         pestanas.forEachIndexed { i, p ->
             val activa = i == seleccionada
-            val color by animateColorAsState(if (activa) Color.White else ColoresPhysio.TextoSecundario, label = "colorRiel")
+            val color by animateColorAsState(if (activa) ColoresPhysio.Tinta else ColoresPhysio.TextoSecundario, label = "colorRiel")
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (activa) ColoresPhysio.Elevada else Color.Transparent)
+                    .background(if (activa) ColoresPhysio.TinteVioleta else Color.Transparent)
                     .presionable(escala = 0.97f, etiqueta = p.etiqueta, rol = Role.Tab) { alElegir(i) }
                     .semantics { selected = activa }
                     .padding(horizontal = 12.dp),

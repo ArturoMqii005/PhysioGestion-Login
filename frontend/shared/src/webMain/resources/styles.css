@@ -5,8 +5,8 @@ html, body {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background: #0E0C17;
-    color: #F4F2FF;
+    background: #F0F5FA;
+    color: #1B3349;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -19,5 +19,5 @@ html, body {
     align-items: center;
     justify-content: center;
     gap: 12px;
-    color: #A9A4C2;
+    color: #415A70;
 }

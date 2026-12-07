@@ -242,7 +242,7 @@ private fun ContenidoRutina(
                     Text(
                         rutina.metaFuncional,
                         style = if (rutina.metaFuncional.length <= 24) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge,
-                        color = Color.White,
+                        color = ColoresPhysio.Texto,
                         textAlign = TextAlign.Center,
                     )
                     Text("Asignada por ${rutina.fisioterapeuta} · desde ${rutina.vigenteDesde}", color = ColoresPhysio.TextoSecundario, fontSize = 15.sp, textAlign = TextAlign.Center)

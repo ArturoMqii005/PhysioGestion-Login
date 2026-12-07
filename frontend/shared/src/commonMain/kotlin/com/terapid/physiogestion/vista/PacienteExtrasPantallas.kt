@@ -54,6 +54,7 @@ import com.terapid.physiogestion.viewmodel.MAXIMO_MENSAJE
 import com.terapid.physiogestion.viewmodel.MensajesViewModel
 import com.terapid.physiogestion.viewmodel.RecompensasViewModel
 import com.terapid.physiogestion.viewmodel.ZONAS_DOLOR
+import com.terapid.physiogestion.vista.componentes.FilaEtiquetas
 import com.terapid.physiogestion.vista.componentes.BotonPildora
 import com.terapid.physiogestion.vista.componentes.BotonRedondo
 import com.terapid.physiogestion.vista.componentes.Cargando
@@ -535,7 +536,7 @@ private fun TarjetaAcompanado(r: ResumenAcompanado) {
     TarjetaSuave {
         Text(r.paciente, style = MaterialTheme.typography.titleLarge, color = ColoresPhysio.Texto)
         if (PermisoAcompanante.PROGRESO in r.permisos) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilaEtiquetas {
                 if (r.hizoRutinaHoy == true) Etiqueta("Hoy ya hizo su rutina", ColoresPhysio.Exito)
                 else Etiqueta("Hoy todavía no hace su rutina", ColoresPhysio.Pendiente)
                 r.semaforo?.let { Etiqueta(it.etiqueta, it.color) }

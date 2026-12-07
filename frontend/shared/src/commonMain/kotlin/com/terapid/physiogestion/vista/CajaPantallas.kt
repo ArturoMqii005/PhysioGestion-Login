@@ -406,7 +406,7 @@ fun NuevoCobroPantalla(viewModel: NuevoCobroViewModel, alRegresar: () -> Unit, a
                     // ---------------- Total
                     TarjetaSuave(fondo = ColoresPhysio.TinteVioleta, borde = ColoresPhysio.Violeta.copy(alpha = 0.5f)) {
                         Text("Total a cobrar", color = ColoresPhysio.TextoSecundario)
-                        Text(pesos(e.total), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 38.sp)
+                        Text(pesos(e.total), color = ColoresPhysio.Texto, fontWeight = FontWeight.Bold, fontSize = 38.sp)
                         if (e.descuentoCentavos > 0) Text("Subtotal ${pesos(e.subtotal)} − descuento ${pesos(e.descuentoCentavos)}", color = ColoresPhysio.TextoSecundario, fontSize = 13.sp)
                     }
                     // ---------------- 3. Cómo pagó

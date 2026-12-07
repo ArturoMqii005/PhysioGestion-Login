@@ -95,16 +95,16 @@ private object PaletaXochi {
     val Hocico = Color(0xFFE9E2FF)
     val Branquia = Color(0xFFFF8CC6)
     val BranquiaClara = Color(0xFFFFD3E8)
-    val Ojo = Color(0xFF1A1430)
+    val Ojo = Color(0xFF1B3349)
     val Mejilla = Color(0xFFFF8CC6)
     val Lengua = Color(0xFFFF6FAE)
-    val FondoA = Color(0xFF7A57FF)
-    val FondoB = Color(0xFF4A2BD0)
+    val FondoA = Color(0xFF6E9FD0)
+    val FondoB = Color(0xFF40719D)
 
     // Filipina de fisioterapeuta en el violeta de la app.
-    val Filipina = Color(0xFF6C47FF)
-    val FilipinaClara = Color(0xFF9A80FF)
-    val FilipinaOscura = Color(0xFF4F30D6)
+    val Filipina = Color(0xFF40719D)
+    val FilipinaClara = Color(0xFF7FA8D6)
+    val FilipinaOscura = Color(0xFF2E5A82)
     val Gafete = Color(0xFFFFFFFF)
 }
 
@@ -441,7 +441,7 @@ private fun Globo(texto: String) {
                 .background(Color.White)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Text(texto, color = ColoresPhysio.Fondo, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
+            Text(texto, color = ColoresPhysio.Texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
         }
     }
 }
