@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -119,7 +118,7 @@ fun TarjetaActivarNotificaciones(estado: EstadoNotificaciones, motivo: String, a
         }
         estado.mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ColoresPhysio.Lila) }
         if (estado.pedirlo) {
-            OutlinedButton(onClick = alActivar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Permitir notificaciones") }
+            BotonContorno(onClick = alActivar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Permitir notificaciones") }
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,10 +18,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.BotonContorno
+import com.terapid.physiogestion.vista.componentes.FilaOpciones
+import com.terapid.physiogestion.vista.componentes.FilaEtiquetas
+import com.terapid.physiogestion.vista.componentes.ChipOpcion
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -155,9 +159,9 @@ private fun DialogoEditarUsuario(viewModel: AdministradorViewModel) {
                 CampoTexto(e.edCorreo, viewModel::cambiarEdCorreo, "Correo", habilitado = !e.guardandoEdicion, teclado = KeyboardType.Email)
                 if (u.rol != Rol.PACIENTE) {
                     Text("Rol", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilaOpciones {
                         listOf(Rol.FISIOTERAPEUTA, Rol.RECEPCIONISTA, Rol.ADMINISTRADOR).forEach { rol ->
-                            FilterChip(selected = e.edRol == rol, onClick = { viewModel.cambiarEdRol(rol) }, label = { Text(rol.etiqueta, maxLines = 1) })
+                            ChipOpcion(rol.etiqueta, e.edRol == rol, { viewModel.cambiarEdRol(rol) })
                         }
                     }
                 }
@@ -185,7 +189,7 @@ private fun FormularioAlta(viewModel: AdministradorViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(onClick = viewModel::abrirAlta, modifier = Modifier.heightIn(min = 48.dp)) { Text("Agregar") }
+                BotonContorno(onClick = viewModel::abrirAlta, modifier = Modifier.heightIn(min = 48.dp)) { Text("Agregar") }
             }
             return@TarjetaPhysio
         }
@@ -204,14 +208,9 @@ private fun FormularioAlta(viewModel: AdministradorViewModel) {
             return@TarjetaPhysio
         }
         Text("Agregar personal", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilaOpciones {
             listOf(Rol.FISIOTERAPEUTA, Rol.RECEPCIONISTA, Rol.ADMINISTRADOR).forEach { rol ->
-                FilterChip(
-                    selected = a.rol == rol,
-                    onClick = { viewModel.cambiarRol(rol) },
-                    label = { Text(rol.etiqueta) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
+                ChipOpcion(rol.etiqueta, a.rol == rol, { viewModel.cambiarRol(rol) })
             }
         }
         CampoTexto(a.nombre, viewModel::cambiarNombre, "Nombre completo", habilitado = !a.creando, mayusculas = KeyboardCapitalization.Words)
@@ -229,19 +228,24 @@ private fun FormularioAlta(viewModel: AdministradorViewModel) {
 @Composable
 private fun FilaUsuario(u: Usuario, esYo: Boolean, cambiando: Boolean, alAlternar: (() -> Unit)?, alEditar: (() -> Unit)?, alRestablecer: (() -> Unit)? = null) {
     TarjetaPhysio(borde = if (u.activo) MaterialTheme.colorScheme.outline else ColoresPhysio.Alerta) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(u.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text("@${u.usuario}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                u.correo?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Text("@${u.usuario}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // El correo en una línea (antes se partía en «physiogestion.t / est»).
+                u.correo?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             Etiqueta(u.rol.etiqueta, u.rol.color)
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!u.activo) Etiqueta("Desactivada", ColoresPhysio.Alerta)
-            if (!u.correoVerificado) Etiqueta("Correo sin confirmar", ColoresPhysio.Pendiente)
-            if (esYo) Etiqueta("Tú", ColoresPhysio.AzulClaro)
-            Column(Modifier.weight(1f)) {}
+        if (!u.activo || !u.correoVerificado || esYo) {
+            FilaEtiquetas {
+                if (!u.activo) Etiqueta("Desactivada", ColoresPhysio.Alerta)
+                if (!u.correoVerificado) Etiqueta("Correo sin confirmar", ColoresPhysio.Pendiente)
+                if (esYo) Etiqueta("Tú", ColoresPhysio.AzulClaro)
+            }
+        }
+        FilaOpciones(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.weight(1f))
             if (alRestablecer != null) BotonEnlace("Contraseña", alRestablecer, habilitado = !cambiando)
             if (alEditar != null) BotonEnlace("Editar", alEditar, habilitado = !cambiando)
             if (alAlternar != null && !esYo) {

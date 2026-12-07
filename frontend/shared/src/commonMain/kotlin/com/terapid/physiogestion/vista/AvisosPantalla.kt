@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,7 +83,7 @@ fun AvisosPantalla(
                 else -> {
                     if (estado.sinLeer > 0) {
                         completo {
-                            OutlinedButton(
+                            BotonContorno(
                                 onClick = viewModel::marcarTodos,
                                 enabled = !estado.procesando,
                                 modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 48.dp),

@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -24,53 +24,62 @@ import physiogestion.shared.generated.resources.inter_regular
 import physiogestion.shared.generated.resources.inter_semibold
 
 /**
- * Identidad visual de PhysioGestion (v1.5): modo oscuro con violeta.
+ * Identidad visual de PhysioGestion (v1.9): modo claro en tonos azules, la paleta que pidió
+ * la clínica (misma guía de la web: claros y suaves, solo cambia el tono).
  *
- *  - [Violeta] se usa como RELLENO (botones, la tarjeta de la meta, el anillo) con texto blanco.
- *  - [Lila] es el mismo violeta aclarado para TEXTO e ÍCONOS sobre el fondo oscuro:
- *    el violeta puro no llega al contraste mínimo de 4.5:1 sobre negro.
- *  - El coral ([Alerta]) queda reservado para el dolor alto y los errores.
+ *  Fondo #F0F5FA · Líneas y bordes #D4E0EC · Agua (bloques) #9EC5EF · Acento #40719D ·
+ *  Texto suave #415A70 · Tinta (texto y botones) #1B3349.
+ *
+ *  Los nombres de siempre se conservan para no mover cada pantalla: [Violeta] es ahora el
+ *  azul de acento (rellenos con texto blanco) y [Lila] el mismo azul para texto e íconos.
+ *  El coral ([Alerta]) sigue reservado para el dolor alto y los errores.
  */
 object ColoresPhysio {
-    val Fondo = Color(0xFF0E0C17)
-    val Superficie = Color(0xFF1A1726)
-    val SuperficieAlta = Color(0xFF2A2640)
-    val Elevada = Color(0xFF2E2945)
-    val Borde = Color(0xFF2A2640)
-    val BordeFuerte = Color(0xFF3A3550)
+    val Fondo = Color(0xFFF0F5FA)
+    val Superficie = Color(0xFFFFFFFF)
+    val SuperficieAlta = Color(0xFFE6EEF6)
+    val Elevada = Color(0xFFDCE7F2)
+    val Borde = Color(0xFFD4E0EC)
+    val BordeFuerte = Color(0xFFB8CADC)
 
-    val Violeta = Color(0xFF6C47FF)
-    val Lila = Color(0xFFAA94FF)
-    val TinteVioleta = Color(0xFF281D58)
+    /** Tinta: el azul marino de los textos y los botones principales. */
+    val Tinta = Color(0xFF1B3349)
+    /** Agua: azul claro para bloques e ilustraciones. */
+    val Agua = Color(0xFF9EC5EF)
 
-    val Texto = Color(0xFFF4F2FF)
-    val TextoSecundario = Color(0xFFA9A4C2)
-    val TextoTenue = Color(0xFF8E89A8)
+    val Violeta = Color(0xFF40719D)
+    val Lila = Color(0xFF40719D)
+    val TinteVioleta = Color(0xFFDCE9F7)
 
-    val Alerta = Color(0xFFFF8A8F)
-    val AlertaRelleno = Color(0xFFE5484D)
-    val FondoAlerta = Color(0xFF2A1418)
-    val Exito = Color(0xFF7EE2B4)
-    val FondoExito = Color(0xFF12301F)
-    val Pendiente = Color(0xFFFFCF6B)
-    val FondoPendiente = Color(0xFF3A2A0C)
-    val AzulClaro = Color(0xFF9DBBFF)
-    val FondoAzul = Color(0xFF172544)
-    val Durazno = Color(0xFFFFB592)
-    val FondoDurazno = Color(0xFF3A2218)
-    val Lavanda = Color(0xFFC4B5FD)
+    val Texto = Tinta
+    val TextoSecundario = Color(0xFF415A70)
+    val TextoTenue = Color(0xFF5E7489)
+
+    val Alerta = Color(0xFFC13B44)
+    val AlertaRelleno = Color(0xFFD64550)
+    val FondoAlerta = Color(0xFFFCE8E9)
+    val Exito = Color(0xFF1C7550)
+    val FondoExito = Color(0xFFE1F2E9)
+    val Pendiente = Color(0xFF8A5E00)
+    val FondoPendiente = Color(0xFFFBEFD2)
+    val AzulClaro = Color(0xFF2E6AA6)
+    val FondoAzul = Color(0xFFE1ECF8)
+    val Durazno = Color(0xFFA4522B)
+    val FondoDurazno = Color(0xFFFBEADF)
+    /** Índigo legible (antes lavanda): administradores, puntos y datos secundarios. */
+    val Lavanda = Color(0xFF4F5BA6)
 
     /** Botón secundario redondo y fondos de íconos. */
     val AzulProfundo = SuperficieAlta
 }
 
-private val esquema = darkColorScheme(
+private val esquema = lightColorScheme(
     primary = ColoresPhysio.Violeta,
     onPrimary = Color.White,
     primaryContainer = ColoresPhysio.TinteVioleta,
-    onPrimaryContainer = ColoresPhysio.Lila,
+    onPrimaryContainer = ColoresPhysio.Tinta,
     secondary = ColoresPhysio.Lila,
-    onSecondary = ColoresPhysio.Fondo,
+    onSecondary = Color.White,
     secondaryContainer = ColoresPhysio.Elevada,
     onSecondaryContainer = ColoresPhysio.Texto,
     tertiary = ColoresPhysio.Exito,
@@ -80,13 +89,17 @@ private val esquema = darkColorScheme(
     onSurface = ColoresPhysio.Texto,
     surfaceVariant = ColoresPhysio.SuperficieAlta,
     onSurfaceVariant = ColoresPhysio.TextoSecundario,
+    surfaceContainerLowest = ColoresPhysio.Superficie,
+    surfaceContainerLow = ColoresPhysio.Superficie,
     surfaceContainer = ColoresPhysio.Superficie,
-    surfaceContainerHigh = ColoresPhysio.SuperficieAlta,
-    surfaceContainerHighest = ColoresPhysio.Elevada,
+    surfaceContainerHigh = ColoresPhysio.Superficie,
+    surfaceContainerHighest = ColoresPhysio.SuperficieAlta,
+    inverseSurface = ColoresPhysio.Tinta,
+    inverseOnSurface = Color.White,
     outline = ColoresPhysio.BordeFuerte,
     outlineVariant = ColoresPhysio.Borde,
     error = ColoresPhysio.Alerta,
-    onError = ColoresPhysio.Fondo,
+    onError = Color.White,
 )
 
 private val formas = Shapes(

@@ -95,7 +95,7 @@ fun CelebracionEjercicio(
         )
         Text(
             if (cumplido) "Xochi está orgulloso de ti. Cada repetición cuenta para tu recuperación."
-            else "Te faltaron ${(objetivo - repeticiones).coerceAtLeast(0)} repeticiones. Puedes repetirlo o seguir con el siguiente.",
+            else (objetivo - repeticiones).coerceAtLeast(0).let { f -> "Te faltaron $f " + (if (f == 1) "repetición" else "repeticiones") + ". Puedes repetirlo o seguir con el siguiente." },
             color = ColoresPhysio.TextoSecundario, fontSize = 15.sp, textAlign = TextAlign.Center,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

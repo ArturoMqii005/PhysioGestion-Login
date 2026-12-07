@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +30,7 @@ import com.terapid.physiogestion.vista.componentes.ChipOpcion
 import com.terapid.physiogestion.vista.componentes.ErrorConReintento
 import com.terapid.physiogestion.vista.componentes.Etiqueta
 import com.terapid.physiogestion.vista.componentes.FilaDesplazable
+import com.terapid.physiogestion.vista.componentes.FilaEtiquetas
 import com.terapid.physiogestion.vista.componentes.TarjetaSuave
 import com.terapid.physiogestion.vista.componentes.color
 import com.terapid.physiogestion.vista.componentes.etiqueta
@@ -71,10 +73,10 @@ private fun ContenidoPeriodo(d: SeguimientoPeriodo, alAbrir: (String) -> Unit) {
         Dato(if (d.dolorAntes != null && d.dolorDespues != null) "${uno(d.dolorAntes)}→${uno(d.dolorDespues)}" else "—", "dolor promedio", Modifier.weight(1f))
     }
     if (d.sesionesEnRojo > 0 || d.reportesDolor > 0 || d.ejerciciosVerificados > 0) {
-        FilaDesplazable {
-            if (d.sesionesEnRojo > 0) Etiqueta("${d.sesionesEnRojo} con dolor alto", ColoresPhysio.Alerta)
-            if (d.reportesDolor > 0) Etiqueta("${d.reportesDolor} dolor fuera de sesión", ColoresPhysio.Pendiente)
-            if (d.ejerciciosVerificados > 0) Etiqueta("${d.ejerciciosVerificados} ejercicios verificados", ColoresPhysio.Exito)
+        FilaEtiquetas {
+            if (d.sesionesEnRojo > 0) Etiqueta(if (d.sesionesEnRojo == 1) "1 sesión con dolor alto" else "${d.sesionesEnRojo} sesiones con dolor alto", ColoresPhysio.Alerta)
+            if (d.reportesDolor > 0) Etiqueta(if (d.reportesDolor == 1) "1 dolor fuera de sesión" else "${d.reportesDolor} dolores fuera de sesión", ColoresPhysio.Pendiente)
+            if (d.ejerciciosVerificados > 0) Etiqueta(if (d.ejerciciosVerificados == 1) "1 ejercicio verificado" else "${d.ejerciciosVerificados} ejercicios verificados", ColoresPhysio.Exito)
         }
     }
     if (d.barras.any { it.sesiones > 0 }) Barras(d, alAbrir)
@@ -122,7 +124,11 @@ private fun Barras(d: SeguimientoPeriodo, alAbrir: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (muchas) 2.dp else 6.dp)) {
         d.barras.forEachIndexed { i, b ->
             val mostrar = !muchas || i == 0 || (i + 1) % 5 == 0
-            Text(if (mostrar) b.etiqueta else "", Modifier.weight(1f), color = ColoresPhysio.TextoTenue, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
+            // El texto puede salirse de su columna angosta (así «10» no se ve como «1» en el mes).
+            Text(
+                if (mostrar) b.etiqueta else "", Modifier.weight(1f).wrapContentWidth(unbounded = true),
+                color = ColoresPhysio.TextoTenue, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            )
         }
     }
     if (d.periodo != PeriodoSeguimiento.DIA) Text("Toca una barra para ver ese ${if (d.periodo == PeriodoSeguimiento.ANIO) "mes" else "día"}.", color = ColoresPhysio.TextoTenue, fontSize = 12.sp)

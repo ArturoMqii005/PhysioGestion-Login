@@ -21,7 +21,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -67,7 +66,8 @@ fun Etiqueta(texto: String, color: Color, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(texto, style = MaterialTheme.typography.labelMedium, color = color)
+        // Una sola línea: nunca «1 con / sens / ores».
+        Text(texto, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -105,7 +105,9 @@ fun TarjetaEjercicio(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "${ejercicio.series} series × ${ejercicio.repeticiones} repeticiones · descanso ${ejercicio.descansoSegundos} s",
+                    (if (ejercicio.series == 1) "1 serie" else "${ejercicio.series} series") + " × " +
+                        (if (ejercicio.repeticiones == 1) "1 repetición" else "${ejercicio.repeticiones} repeticiones") +
+                        " · descanso ${ejercicio.descansoSegundos} s",
                     style = MaterialTheme.typography.bodySmall,
                     color = ColoresPhysio.Lila,
                 )
@@ -140,7 +142,7 @@ fun TarjetaEjercicio(
             )
         }
         if (alMedir != null && ejercicio.medibleConSensores) {
-            OutlinedButton(onClick = alMedir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            BotonContorno(onClick = alMedir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 val angulo = ejercicio.anguloObjetivo?.let { " · objetivo $it°" } ?: ""
                 val como = if (ejercicio.admiteVerificacionPorCamara) "Medir o verificar" else "Medir con sensores"
                 Text("$como$angulo", color = ColoresPhysio.Lila)

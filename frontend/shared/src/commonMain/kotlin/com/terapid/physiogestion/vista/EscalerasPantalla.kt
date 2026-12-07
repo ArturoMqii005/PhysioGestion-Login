@@ -15,7 +15,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.FilaEtiquetas
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,7 +89,7 @@ private fun BloqueInstrucciones(estado: EscalerasUiState, alComenzar: () -> Unit
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaEtiquetas {
             Etiqueta(
                 if (estado.hayBarometro) "Barómetro listo" else "Sin barómetro",
                 if (estado.hayBarometro) ColoresPhysio.Exito else ColoresPhysio.Pendiente,
@@ -169,7 +170,7 @@ private fun BloqueResumen(estado: EscalerasUiState, alRepetir: () -> Unit, alReg
         )
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = alRepetir, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Otra prueba") }
+        BotonContorno(onClick = alRepetir, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Otra prueba") }
         Button(
             onClick = alRegresar,
             modifier = Modifier.weight(1f).heightIn(min = 52.dp),

@@ -75,7 +75,7 @@ fun FilaHistorial(sesion: RegistroSesion) {
             }
             Text("+${sesion.puntos} pts", color = ColoresPhysio.Lila, fontWeight = FontWeight.Bold)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaEtiquetas {
             if (sesion.pendienteEnvio) Etiqueta("Pendiente de envío", ColoresPhysio.Pendiente)
             else Etiqueta("Enviada", ColoresPhysio.Exito)
             if (sesion.alertaDolor) Etiqueta("Dolor alto", ColoresPhysio.Alerta)

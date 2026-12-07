@@ -22,7 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -161,7 +161,7 @@ fun LoginPantalla(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(
+                    BotonContorno(
                         onClick = { viewModel.aplicarServidor(); alCrearCuenta() },
                         enabled = !estado.cargando,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

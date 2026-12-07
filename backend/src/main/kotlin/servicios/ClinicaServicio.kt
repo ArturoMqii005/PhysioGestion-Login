@@ -242,6 +242,13 @@ class ClinicaServicio(
 
     fun cita(id: Int): Cita = citas[id] ?: throw NotFoundException("La cita $id no existe.")
 
+    /** true si la cita es de hoy y su hora de término ya pasó (ya no es la «próxima»). */
+    fun yaTermino(c: Cita): Boolean {
+        if (c.fecha != hoy().toString()) return c.fecha < hoy().toString()
+        val fin = runCatching { LocalTime.parse(c.hora).plusMinutes(c.duracionMinutos.toLong()) }.getOrNull() ?: return false
+        return !fin.isAfter(LocalTime.now(reloj.withZone(ZONA)))
+    }
+
     /** Todas las citas de un día, por hora (para la caja). */
     fun citasDelDia(fecha: LocalDate): List<Cita> = citas.values.filter { it.fecha == fecha.toString() }.sortedBy { it.hora }
 

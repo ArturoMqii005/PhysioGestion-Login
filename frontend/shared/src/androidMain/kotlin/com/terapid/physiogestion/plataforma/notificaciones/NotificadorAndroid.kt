@@ -81,8 +81,8 @@ class NotificadorAndroid(private val context: Context) : Notificador {
 
         /** Máximo de avisos sueltos de una vez; si llegan más, uno de resumen. */
         private const val MAXIMO_SUELTOS = 4
-        /** Violeta de la app (#6C47FF). */
-        private const val COLOR = 0xFF6C47FF.toInt()
+        /** Azul de acento de la app (#40719D). */
+        private const val COLOR = 0xFF40719D.toInt()
     }
 
     private val sistema = NotificationManagerCompat.from(context)

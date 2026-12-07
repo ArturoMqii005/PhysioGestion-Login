@@ -51,6 +51,7 @@ import io.ktor.server.testing.testApplication
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -349,5 +350,35 @@ class Version18Test {
         c.enviar("/admin/datos-demo", null, admin)
         assertEquals(1, c.leer<CorteCaja>("/caja/corte", recepcion).operaciones)
         assertFalse(c.leer<List<Pago>>("/caja/pagos?q=lucia", recepcion).isEmpty())
+    }
+
+    @Test
+    fun `la proxima cita no muestra una de hoy que ya termino`() = testApplication {
+        val c = arrancar()
+        val recepcion = c.token("recepcion", "Recepcion2026")
+        c.enviar("/citas", CitaSolicitud("Jorge Ramírez Cruz", 1, 2, "2026-11-04", "16:00", 50, "Revisión"), recepcion)
+        suspend fun proxima() = c.leer<List<PacienteResumen>>("/pacientes", recepcion).first { it.pacienteId == 1 }.proximaCita
+        assertEquals("2026-11-04T16:00", proxima())
+        reloj.adelantar(java.time.Duration.ofHours(2))
+        assertNotEquals("2026-11-04T16:00", proxima())
+    }
+
+    @Test
+    fun `al volver a cargar la demostracion otro dia la caja tiene citas de ese dia`() = testApplication {
+        val c = arrancar()
+        c.enviar("/admin/datos-demo", null, c.token("admin", "Admin2026"))
+        reloj.adelantar(java.time.Duration.ofDays(1))
+        c.enviar("/admin/datos-demo", null, c.token("admin", "Admin2026"))
+        val recepcion = c.token("recepcion", "Recepcion2026")
+        val deHoy = c.leer<List<CitaPorCobrar>>("/caja/por-cobrar", recepcion).filter { it.cita.fecha == "2026-11-05" }
+        assertTrue(deHoy.size >= 2, deHoy.toString())
+        // Las citas de demostración de un mismo fisioterapeuta no se enciman.
+        val carlos = c.leer<List<Cita>>("/citas?fecha=2026-11-05", recepcion).filter { it.fisioterapeutaId == 2 && it.estado.name != "CANCELADA" }
+        val rangos = carlos.map { java.time.LocalTime.parse(it.hora).let { h -> h to h.plusMinutes(it.duracionMinutos.toLong()) } }.sortedBy { it.first }
+        rangos.zipWithNext().forEach { (a, b) -> assertFalse(b.first.isBefore(a.second), "Se enciman: $carlos") }
+        // Volver a tocar el botón el mismo día no repite cobros.
+        val operaciones = c.leer<CorteCaja>("/caja/corte", recepcion).operaciones
+        c.enviar("/admin/datos-demo", null, c.token("admin", "Admin2026"))
+        assertEquals(operaciones, c.leer<CorteCaja>("/caja/corte", recepcion).operaciones)
     }
 }

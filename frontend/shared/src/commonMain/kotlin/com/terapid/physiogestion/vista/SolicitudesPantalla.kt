@@ -1,5 +1,6 @@
 package com.terapid.physiogestion.vista
 
+import com.terapid.physiogestion.vista.componentes.CuadriculaOpciones
 import com.terapid.physiogestion.vista.componentes.FilaDesplazable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -187,7 +188,7 @@ private fun TarjetaSolicitud(
         if (s.pendiente) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BotonPildora("Aprobar y mover", alAprobar, Modifier.weight(1f), icono = null, violeta = true, compacta = true)
-                OutlinedButton(onClick = alRechazar, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                BotonContorno(onClick = alRechazar, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Text("Rechazar", textAlign = TextAlign.Center)
                 }
             }
@@ -227,9 +228,7 @@ private fun ContenidoAprobar(
             "No hay horas libres ese día con este fisioterapeuta. Prueba otro día u otra persona.",
             color = ColoresPhysio.Pendiente, fontSize = 14.sp,
         )
-        else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            a.horas.forEach { h -> ChipOpcion(h, h == a.hora, { viewModel.elegirHora(h) }) }
-        }
+        else -> CuadriculaOpciones(a.horas, columnas = 4, texto = { it }, elegida = { it == a.hora }, alElegir = viewModel::elegirHora)
     }
     if (a.propuestaOcupada) {
         Text("Las ${a.solicitud.horaPropuesta} ya no están libres; elige otra hora.", color = ColoresPhysio.Pendiente, fontSize = 14.sp)

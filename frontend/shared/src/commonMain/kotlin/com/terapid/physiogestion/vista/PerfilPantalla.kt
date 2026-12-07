@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.Interruptor
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -50,8 +50,11 @@ fun PerfilPantalla(
     alAbrirAcompanantes: (() -> Unit)? = null,
     exportar: com.terapid.physiogestion.viewmodel.ExportarHistorialViewModel? = null,
     alAbrirPagos: (() -> Unit)? = null,
+    /** Puntos y racha del servidor (los mismos que se ven en Inicio y Premios). */
+    saldo: com.terapid.physiogestion.modelo.SaldoPuntos? = null,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    var verTecnico by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val exportacion = exportar?.estado?.collectAsStateWithLifecycle()?.value
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -66,10 +69,14 @@ fun PerfilPantalla(
                 Text("@${usuario.usuario}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 usuario.correo?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Etiqueta(usuario.rol.etiqueta, usuario.rol.color)
-                Text(
-                    "Racha actual: ${estado.racha} " + if (estado.racha == 1) "día seguido" else "días seguidos",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (usuario.pacienteId != null) {
+                    val racha = maxOf(saldo?.racha ?: 0, estado.racha)
+                    Text(
+                        "Racha actual: $racha " + (if (racha == 1) "día seguido" else "días seguidos") +
+                            (saldo?.let { " · ${it.disponibles} puntos" } ?: ""),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
 
             if (alAbrirAcompanantes != null || exportar != null) {
@@ -81,7 +88,7 @@ fun PerfilPantalla(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        OutlinedButton(onClick = alAbrirPagos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis pagos y recibos") }
+                        BotonContorno(onClick = alAbrirPagos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis pagos y recibos") }
                     }
                     if (alAbrirAcompanantes != null) {
                         Text("Acompañantes")
@@ -90,7 +97,7 @@ fun PerfilPantalla(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        OutlinedButton(onClick = alAbrirAcompanantes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis acompañantes") }
+                        BotonContorno(onClick = alAbrirAcompanantes, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver mis acompañantes") }
                     }
                     if (exportar != null) {
                         Text("Mi historial completo")
@@ -99,7 +106,7 @@ fun PerfilPantalla(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        OutlinedButton(
+                        BotonContorno(
                             onClick = exportar::exportar,
                             enabled = exportacion?.exportando != true,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -126,23 +133,22 @@ fun PerfilPantalla(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
-                            checked = estado.recordatorioActivo,
-                            onCheckedChange = viewModel::cambiarRecordatorio,
-                            colors = SwitchDefaults.colors(checkedTrackColor = ColoresPhysio.Lila),
-                        )
+                        Interruptor(estado.recordatorioActivo, viewModel::cambiarRecordatorio)
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { viewModel.moverHora(-1) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("− 30 min") }
+                    Text("Hora del recordatorio", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Tres partes del mismo ancho: los botones nunca se parten ni se aplastan en el teléfono.
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BotonContorno("−30 min", { viewModel.moverHora(-1) }, Modifier.weight(1f))
                         Text(
                             ReglasAvisos.horaLegible(estado.horaRecordatorio),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (estado.recordatorioActivo) ColoresPhysio.Lila else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (estado.recordatorioActivo) ColoresPhysio.Lila else ColoresPhysio.Texto,
                             textAlign = TextAlign.Center,
+                            maxLines = 1,
                             modifier = Modifier.weight(1f),
                         )
-                        OutlinedButton(onClick = { viewModel.moverHora(1) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("+ 30 min") }
+                        BotonContorno("+30 min", { viewModel.moverHora(1) }, Modifier.weight(1f))
                     }
                     Text(
                         "Tus citas se recuerdan solas: un día antes y una hora antes." +
@@ -165,15 +171,19 @@ fun PerfilPantalla(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(
-                        checked = estado.camaraActiva,
-                        onCheckedChange = viewModel::cambiarVerificacionCamara,
-                        colors = SwitchDefaults.colors(checkedTrackColor = ColoresPhysio.Lila),
-                    )
+                    Interruptor(estado.camaraActiva, viewModel::cambiarVerificacionCamara)
                 }
             }
 
-            Seccion("Guardado en este teléfono") {
+            // Datos técnicos (base de datos local, servidor, versión): guardados detrás de un botón
+            // para que el perfil sea sencillo; siguen ahí para soporte y para la evaluación.
+            BotonContorno(
+                if (verTecnico) "Ocultar datos técnicos" else "Ver datos técnicos (soporte)",
+                { verTecnico = !verTecnico },
+                Modifier.fillMaxWidth(),
+            )
+            if (verTecnico) {
+            Seccion(if (estado.plataforma.startsWith("Web")) "Guardado en este navegador" else "Guardado en este teléfono") {
                 Dato(
                     "Base de datos (SQLite, versión ${estado.versionEsquema})",
                     plural(estado.sesionesGuardadas, "sesión", "sesiones") + " · " +
@@ -189,7 +199,7 @@ fun PerfilPantalla(
                     "${formatearTamano(estado.cacheBytes)} de $LIMITE_CACHE_VIDEOS_MB MB · " + plural(estado.cacheVideos, "archivo", "archivos"),
                 )
                 Text(estado.carpetaCache, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = viewModel::limpiarCache, modifier = Modifier.heightIn(min = 48.dp)) {
+                BotonContorno(onClick = viewModel::limpiarCache, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Vaciar caché de videos")
                 }
                 Text(
@@ -205,15 +215,12 @@ fun PerfilPantalla(
                 Dato("Plataforma", estado.plataforma)
                 Dato("Versión de la app", estado.version)
             }
+            }
 
             estado.aviso?.let { Text(it, color = ColoresPhysio.Lila) }
 
-            OutlinedButton(onClick = alCambiarContrasena, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Cambiar contraseña")
-            }
-            OutlinedButton(onClick = alCerrarSesion, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Cerrar sesión")
-            }
+            BotonContorno("Cambiar contraseña", alCambiarContrasena, Modifier.fillMaxWidth())
+            BotonContorno("Cerrar sesión", alCerrarSesion, Modifier.fillMaxWidth())
             })
         }
     }

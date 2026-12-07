@@ -304,7 +304,7 @@ private fun Portada(
             Modifier.fillMaxWidth().statusBarsPadding().padding(start = if (amplia) 36.dp else 20.dp, end = if (amplia) 36.dp else 20.dp, top = if (amplia) 20.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Inicio", style = MaterialTheme.typography.headlineLarge, color = Color.White, modifier = Modifier.weight(1f))
+            Text("Inicio", style = MaterialTheme.typography.headlineLarge, color = ColoresPhysio.Texto, modifier = Modifier.weight(1f))
             BotonRedondo(
                 Iconos.Campana,
                 if (avisosSinLeer > 0) "Avisos, $avisosSinLeer sin leer" else "Avisos",
@@ -353,8 +353,8 @@ private fun Portada(
 
 private fun colorDePagina(p: PaginaPortada): Color = when (p) {
     PaginaPortada.RUTINA -> ColoresPhysio.Violeta
-    PaginaPortada.CITA -> Color(0xFF3D6BE0)
-    PaginaPortada.ESCALERAS -> Color(0xFF1F9D6B)
+    PaginaPortada.CITA -> Color(0xFF2F5E8C)
+    PaginaPortada.ESCALERAS -> Color(0xFF5B8FC4)
 }
 
 @Composable
@@ -375,7 +375,7 @@ private fun PaginaRutina(estado: InicioPacienteUiState, alAbrirRutina: () -> Uni
                     hechos == 0 -> "Tu meta"
                     else -> "Hoy llevas $hechos de ${rutina.ejercicios.size}"
                 },
-                relleno = Color.White.copy(alpha = 0.1f),
+                relleno = Color.White.copy(alpha = 0.7f),
             )
             TituloPortada(rutina.metaFuncional)
             Text(
@@ -395,7 +395,7 @@ private fun PaginaRutina(estado: InicioPacienteUiState, alAbrirRutina: () -> Uni
 
 @Composable
 private fun PaginaCita(cita: Cita, hoy: String, alVer: () -> Unit) {
-    Chip("Tu próxima cita", relleno = Color.White.copy(alpha = 0.1f))
+    Chip("Tu próxima cita", relleno = Color.White.copy(alpha = 0.7f))
     TituloPortada("${ReglasAgenda.etiquetaDia(cita.fecha, hoy)} · ${cita.hora}")
     Text("${cita.motivo} · ${cita.fisioterapeuta}", color = ColoresPhysio.TextoSecundario, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2)
     Text("Te avisamos un día antes y una hora antes.", color = ColoresPhysio.TextoTenue, fontSize = 13.sp, textAlign = TextAlign.Center)
@@ -404,7 +404,7 @@ private fun PaginaCita(cita: Cita, hoy: String, alVer: () -> Unit) {
 
 @Composable
 private fun PaginaEscaleras(alAbrir: () -> Unit) {
-    Chip("Prueba de la semana", relleno = Color.White.copy(alpha = 0.1f))
+    Chip("Prueba de la semana", relleno = Color.White.copy(alpha = 0.7f))
     TituloPortada("¿Cuánto subes hoy?")
     Text(
         "Mide con el barómetro cuántos pisos subes y a qué ritmo, para ver tu avance cada semana.",
@@ -421,7 +421,7 @@ private fun TituloPortada(texto: String) {
     Text(
         texto,
         style = if (texto.length <= 22) MaterialTheme.typography.displayMedium else MaterialTheme.typography.headlineLarge,
-        color = Color.White,
+        color = ColoresPhysio.Texto,
         textAlign = TextAlign.Center,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,

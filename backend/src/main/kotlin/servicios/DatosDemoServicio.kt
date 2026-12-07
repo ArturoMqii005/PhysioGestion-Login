@@ -190,7 +190,6 @@ class DatosDemoServicio(
     private fun cuenta(usuario: String): UsuarioPublico? = cuentas.usuarios().firstOrNull { it.usuario == usuario }?.aPublico()
 
     private fun cajaDemo(caja: CajaServicio, hoy: LocalDate, carlos: UsuarioPublico, mariana: UsuarioPublico) {
-        if (caja.hayPagos()) return
         val recepcion = cuenta("recepcion") ?: cuentas.usuarios().firstOrNull { it.rol == Rol.RECEPCIONISTA || it.rol == Rol.ADMINISTRADOR }?.aPublico() ?: return
         val id = { usuario: String -> cuenta(usuario)?.pacienteId }
         val sesion = caja.servicios().first { it.nombre == "Sesión de fisioterapia" }.id
@@ -199,18 +198,32 @@ class DatosDemoServicio(
         val deportiva = caja.servicios().first { it.nombre == "Sesión de rehabilitación deportiva" }.id
         val electro = caja.servicios().first { it.nombre.startsWith("Electroterapia") }.id
 
-        // Citas de hoy: la de Lucía ya se cobró; las demás aparecen en «Por cobrar».
-        val luciaHoy = id("lucia.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "09:00", "Sesión de rehabilitación", EstadoCita.ATENDIDA) }
-        id("rosa.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "12:00", "Valoración de avance", EstadoCita.CONFIRMADA) }
+        // Citas de hoy: la de Lucía ya se cobró; las demás aparecen en «Por cobrar». Se agregan cada
+        // vez que se toca el botón (sin repetir), así el día de la presentación la agenda y la caja
+        // tienen citas de ESE día. Las horas no chocan con las citas de ejemplo de cada fisioterapeuta.
+        val luciaHoy = id("lucia.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "08:00", "Sesión de rehabilitación", EstadoCita.ATENDIDA) }
+        id("rosa.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "11:00", "Valoración de avance", EstadoCita.CONFIRMADA) }
         id("miguel.demo")?.let { clinica.citaDemo(it, mariana.id, hoy, "13:00", "Sesión de rehabilitación", EstadoCita.CONFIRMADA) }
         id("patricia.demo")?.let { clinica.citaDemo(it, carlos.id, hoy, "18:00", "Sesión de rehabilitación", EstadoCita.PENDIENTE) }
+        if (caja.hayPagos()) {
+            // Los cobros de días anteriores ya estaban; solo se cobra la cita de hoy de Lucía si es nueva.
+            val pid = id("lucia.demo")
+            if (luciaHoy != null && pid != null) {
+                val deportiva = caja.servicios().first { it.nombre == "Sesión de rehabilitación deportiva" }.id
+                caja.pagoDemo(
+                    CobroSolicitud(pid, citaId = luciaHoy.id, conceptos = listOf(ConceptoSolicitud(deportiva)), partes = listOf(PartePago(MetodoPago.EFECTIVO, 65_000, recibido = 70_000))),
+                    recepcion, hoy.atTime(java.time.LocalTime.parse("08:55")),
+                )
+            }
+            return
+        }
 
         fun cobro(usuario: String, dias: Long, hora: String, conceptos: List<ConceptoSolicitud>, partes: List<PartePago>, citaId: Int? = null, descuento: Long = 0, motivo: String? = null) {
             val pid = id(usuario) ?: return
             caja.pagoDemo(CobroSolicitud(pid, citaId = citaId, conceptos = conceptos, descuento = descuento, motivoDescuento = motivo, partes = partes), recepcion, hoy.minusDays(dias).atTime(java.time.LocalTime.parse(hora)))
         }
         val una = { sv: Int -> listOf(ConceptoSolicitud(sv)) }
-        cobro("lucia.demo", 0, "09:55", una(deportiva), listOf(PartePago(MetodoPago.EFECTIVO, 65_000, recibido = 70_000)), citaId = luciaHoy?.id)
+        cobro("lucia.demo", 0, "08:55", una(deportiva), listOf(PartePago(MetodoPago.EFECTIVO, 65_000, recibido = 70_000)), citaId = luciaHoy?.id)
         cobro("rosa.demo", 2, "12:50", listOf(ConceptoSolicitud(sesion), ConceptoSolicitud(electro)),
             listOf(PartePago(MetodoPago.TARJETA_DEBITO, 80_000, ultimos4 = "4821", autorizacion = "A73912", terminal = "Clip")))
         cobro("miguel.demo", 3, "11:40", una(paquete5),

@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.terapid.physiogestion.vista.componentes.FilaEtiquetas
+import com.terapid.physiogestion.vista.componentes.BotonContorno
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,7 +76,7 @@ fun HistorialPantalla(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        OutlinedButton(
+                        BotonContorno(
                             onClick = viewModel::enviarPendientes,
                             enabled = !estado.enviando,
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -99,7 +100,7 @@ fun HistorialPantalla(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            OutlinedButton(onClick = viewModel::cargar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
+                            BotonContorno(onClick = viewModel::cargar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
                         }
                     }
                     if (estado.locales.isEmpty()) {
@@ -119,7 +120,7 @@ fun HistorialPantalla(
                     items(estado.sesiones, key = { it.id }) { sesion -> FilaSesion(sesion) { alAbrirSesion(sesion.id) } }
                     if (estado.hayMas) {
                         completo {
-                            OutlinedButton(
+                            BotonContorno(
                                 onClick = viewModel::cargarMas,
                                 enabled = !estado.cargandoMas,
                                 modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 48.dp),
@@ -150,7 +151,7 @@ private fun FilaSesion(sesion: SesionTerapia, alTocar: () -> Unit) {
             }
             Text("Ver ›", color = ColoresPhysio.Lila, fontWeight = FontWeight.Bold)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaEtiquetas {
             Etiqueta(sesion.semaforo.etiqueta, sesion.semaforo.color)
             val conCamara = sesion.ejercicios.count { it.verificadoConCamara }
             val conSensores = sesion.ejercicios.count { it.verificado } - conCamara

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.terapid.physiogestion.plataforma.ahoraEnMilisegundos
 import com.terapid.physiogestion.plataforma.claveDelDia
 import com.terapid.physiogestion.viewmodel.BitacoraUiState
+import com.terapid.physiogestion.vista.componentes.Interruptor
 import com.terapid.physiogestion.vista.componentes.CampoTexto
 import com.terapid.physiogestion.vista.componentes.FilaDesplazable
 import com.terapid.physiogestion.vista.componentes.Icono
@@ -28,7 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -182,7 +182,7 @@ fun CanjesPantalla(viewModel: CanjesViewModel, alRegresar: (() -> Unit)?) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Visible para los pacientes", color = ColoresPhysio.Texto, modifier = Modifier.weight(1f))
-                Switch(checked = f.activa, onCheckedChange = { a -> viewModel.cambiarFormulario { it.copy(activa = a) } }, enabled = !f.guardando)
+                Interruptor(f.activa, { a -> viewModel.cambiarFormulario { it.copy(activa = a) } }, habilitado = !f.guardando)
             }
             f.error?.let { Text(it, color = ColoresPhysio.Alerta) }
             BotonPildora(if (f.guardando) "Guardando…" else "Guardar", viewModel::guardarRecompensa, Modifier.fillMaxWidth(), icono = null, violeta = true, habilitado = !f.guardando)
@@ -355,7 +355,7 @@ fun SeccionSeguimiento(viewModel: SeguimientoFichaViewModel, nombrePaciente: Str
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BotonPildora("Mensajes", alAbrirMensajes, Modifier.weight(1f), icono = Iconos.Mensaje, violeta = true, compacta = true)
             BotonPildora(
-                if (e.exportando) "Exportando…" else "Exportar historial", { viewModel.exportar(nombrePaciente) }, Modifier.weight(1f),
+                if (e.exportando) "Exportando…" else "Exportar", { viewModel.exportar(nombrePaciente) }, Modifier.weight(1f),
                 icono = Iconos.Descargar, compacta = true, habilitado = !e.exportando,
             )
         }

@@ -74,12 +74,12 @@ data class ColoresZona(val fondo: Color, val numero: Color, val tinta: Color)
 fun coloresDeZona(zona: String): ColoresZona {
     val z = zona.lowercase()
     return when {
-        "rodilla" in z -> ColoresZona(ColoresPhysio.TinteVioleta, Color(0xFF4A33A3), ColoresPhysio.Lila)
-        "cadera" in z || "glúteo" in z || "gluteo" in z -> ColoresZona(ColoresPhysio.FondoDurazno, Color(0xFF6B3B26), ColoresPhysio.Durazno)
-        "tobillo" in z || "pie" in z || "pantorrilla" in z -> ColoresZona(ColoresPhysio.FondoExito, Color(0xFF23573B), ColoresPhysio.Exito)
-        "muslo" in z || "isquio" in z || "pierna" in z -> ColoresZona(ColoresPhysio.FondoAzul, Color(0xFF2B4275), ColoresPhysio.AzulClaro)
-        "hombro" in z || "brazo" in z || "codo" in z -> ColoresZona(Color(0xFF331A33), Color(0xFF5C2E5C), Color(0xFFF0A6F0))
-        else -> ColoresZona(ColoresPhysio.Elevada, Color(0xFF4A4560), ColoresPhysio.Lavanda)
+        "rodilla" in z -> ColoresZona(ColoresPhysio.TinteVioleta, Color(0xFF2C5A85), ColoresPhysio.Lila)
+        "cadera" in z || "glúteo" in z || "gluteo" in z -> ColoresZona(ColoresPhysio.FondoDurazno, Color(0xFF8A4422), ColoresPhysio.Durazno)
+        "tobillo" in z || "pie" in z || "pantorrilla" in z -> ColoresZona(ColoresPhysio.FondoExito, Color(0xFF17603F), ColoresPhysio.Exito)
+        "muslo" in z || "isquio" in z || "pierna" in z -> ColoresZona(ColoresPhysio.FondoAzul, Color(0xFF24578A), ColoresPhysio.AzulClaro)
+        "hombro" in z || "brazo" in z || "codo" in z -> ColoresZona(Color(0xFFE6EEF8), Color(0xFF34557A), Color(0xFF3D6690))
+        else -> ColoresZona(ColoresPhysio.Elevada, Color(0xFF415A70), ColoresPhysio.TextoSecundario)
     }
 }
 
@@ -128,11 +128,11 @@ fun PortadaEscaleras(colorBase: Color, modifier: Modifier = Modifier, avance: Fl
                 base,
             )
             // Bandera de la meta en lo más alto.
-            drawLine(Color.White, Offset(px(366f), 90f * sy), Offset(px(366f), 56f * sy), strokeWidth = 2.5f * sx, cap = StrokeCap.Round)
+            drawLine(ColoresPhysio.Tinta, Offset(px(366f), 90f * sy), Offset(px(366f), 56f * sy), strokeWidth = 2.5f * sx, cap = StrokeCap.Round)
             val bandera = Path().apply {
                 moveTo(px(366f), 56f * sy); lineTo(px(388f), 63f * sy); lineTo(px(366f), 70f * sy); close()
             }
-            drawPath(bandera, Color.White)
+            drawPath(bandera, ColoresPhysio.Tinta)
             // El paciente sube por la escalera del fondo hacia la bandera. Va por la parte alta
             // del dibujo para que nunca quede debajo del título de la portada.
             if (!conPaciente) return@Canvas
@@ -168,8 +168,8 @@ fun BotonPildora(
     /** Versión baja y angosta para dentro de una tarjeta (dos botones lado a lado). */
     compacta: Boolean = false,
 ) {
-    val fondo = if (violeta) ColoresPhysio.Violeta else Color.White
-    val tinta = if (violeta) Color.White else ColoresPhysio.Fondo
+    val fondo = if (violeta) ColoresPhysio.Violeta else ColoresPhysio.Tinta
+    val tinta = Color.White
     Row(
         modifier
             .heightIn(min = if (compacta) MINIMO_TOQUE else 54.dp)
@@ -204,7 +204,7 @@ fun BotonRedondo(
     modifier: Modifier = Modifier,
     tamano: Dp = 54.dp,
     fondo: Color = ColoresPhysio.SuperficieAlta,
-    colorIcono: Color = Color.White,
+    colorIcono: Color = ColoresPhysio.Texto,
     insignia: Int = 0,
 ) {
     val lado = tamano.coerceAtLeast(MINIMO_TOQUE)

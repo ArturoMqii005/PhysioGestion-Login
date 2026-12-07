@@ -100,6 +100,8 @@ fun RutinaPantalla(
     alRegresar: () -> Unit,
     alMedirEjercicio: (Int) -> Unit,
     alVerHistorial: () -> Unit,
+    /** Puntos y racha del servidor (los mismos que en Inicio y Premios). */
+    saldo: com.terapid.physiogestion.modelo.SaldoPuntos? = null,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     // La medición se abre solo cuando el ViewModel validó (no está bloqueado ni hay otro a medias).
@@ -113,7 +115,7 @@ fun RutinaPantalla(
         when {
             estado.cargando && estado.rutina == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Cargando("Descargando tu rutina…") }
             estado.rutina == null -> PantallaError(estado.mensajeError, viewModel::cargarRutina, alRegresar)
-            else -> ContenidoRutina(usuario, estado, viewModel, alRegresar, viewModel::pedirMedir, alVerHistorial)
+            else -> ContenidoRutina(usuario, estado, viewModel, alRegresar, viewModel::pedirMedir, alVerHistorial, saldo)
         }
     }
 
@@ -133,10 +135,10 @@ fun RutinaPantalla(
         DialogoSeccion(alCerrar = viewModel::cerrarCambio) {
             Text("Tienes «${estado.nombre(dejado)}» a medias", style = MaterialTheme.typography.headlineSmall, color = ColoresPhysio.Texto)
             Text(
-                "Llevas $hechas de $objetivo repeticiones. Si empiezas «${estado.nombre(nuevo)}», lo que llevas no cuenta. Te recomendamos terminarlo primero.",
+                (if (hechas == 1) "Llevas 1 de $objetivo repeticiones." else "Llevas $hechas de $objetivo repeticiones.") + " Si empiezas «${estado.nombre(nuevo)}», lo que llevas no cuenta. Te recomendamos terminarlo primero.",
                 color = ColoresPhysio.TextoSecundario,
             )
-            BotonPildora("Terminar «${estado.nombre(dejado)}»", { viewModel.resolverCambio(terminarPrimero = true) }, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true)
+            BotonPildora("Terminarlo primero", { viewModel.resolverCambio(terminarPrimero = true) }, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true)
             BotonPildora("Dejarlo y empezar el otro", { viewModel.resolverCambio(terminarPrimero = false) }, Modifier.fillMaxWidth(), icono = null)
             TextButton(onClick = viewModel::cerrarCambio, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancelar") }
         }
@@ -180,7 +182,7 @@ private fun AvisoDelDia(estado: RutinaUiState, alMedir: (Int) -> Unit, alSiguien
         Text(texto, color = ColoresPhysio.Texto, fontSize = 15.sp)
         when {
             medias != null -> BotonPildora("Terminarlo", { alMedir(medias.key) }, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true, compacta = true)
-            !estado.rutinaCompletaHoy && faltan.isNotEmpty() -> BotonPildora("Hacer «${faltan.first().nombre}»", alSiguiente, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true, compacta = true)
+            !estado.rutinaCompletaHoy && faltan.isNotEmpty() -> BotonPildora("Empezar ahora", alSiguiente, Modifier.fillMaxWidth(), icono = Iconos.Reproducir, violeta = true, compacta = true)
         }
     }
 }
@@ -208,6 +210,7 @@ private fun ContenidoRutina(
     alRegresar: () -> Unit,
     alMedirEjercicio: (Int) -> Unit,
     alVerHistorial: () -> Unit,
+    saldo: com.terapid.physiogestion.modelo.SaldoPuntos?,
 ) {
     val rutina = estado.rutina ?: return
     val lista = rememberLazyStaggeredGridState()
@@ -239,7 +242,7 @@ private fun ContenidoRutina(
                     Text(
                         rutina.metaFuncional,
                         style = if (rutina.metaFuncional.length <= 24) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge,
-                        color = Color.White,
+                        color = ColoresPhysio.Texto,
                         textAlign = TextAlign.Center,
                     )
                     Text("Asignada por ${rutina.fisioterapeuta} · desde ${rutina.vigenteDesde}", color = ColoresPhysio.TextoSecundario, fontSize = 15.sp, textAlign = TextAlign.Center)
@@ -259,7 +262,8 @@ private fun ContenidoRutina(
                     AvanceLeccion(estado.completados.size, estado.totalEjercicios, series = 1, porSerie = 0, etiqueta = "Ejercicios de hoy")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip("Límite de dolor ${rutina.umbralDolor}/10")
-                        Chip("Racha ${estado.racha} d · ${estado.puntosTotales} pts")
+                        val racha = maxOf(saldo?.racha ?: 0, estado.racha)
+                        Chip("Racha $racha " + (if (racha == 1) "día" else "días") + " · ${saldo?.disponibles ?: estado.puntosTotales} pts")
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         val e = siguiente?.value
